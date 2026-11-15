@@ -21,7 +21,13 @@
   "cargo_volume": "175.2 m³ (벌크 11.4 m³ 포함)",
   "cargo_uld": "LD3 18개(후방) + 팔레트 7개(전방)",
   "cargo_weight": "약 10.5톤 (만석 후 남는 공간 2,907 ft³ × 8 lb/ft³로 계산한 추정)",
-  "cargo_src": "Boeing 제원표 · Aircraft Commerce(2014) 만석·최대탑재 조건 추정 기반 계산"
+  "cargo_src": "Boeing 제원표 · Aircraft Commerce(2014) 만석·최대탑재 조건 추정 기반 계산",
+  "assigned_flights": "",
+  "layout_source_name": "seatmaps.com",
+  "layout_source_url": "https://www.seatmaps.com/airlines/ke-korean-air/boeing-787-10/",
+  "layout_confidence": "high",
+  "layout_counted": 325,
+  "layout_note": "프레스티지는 열마다 좌석 위치가 엇갈리는 1-2-1 배치(홀수열 B·E·F·H, 짝수열 A·D·G·J)"
  },
  {
   "id": "KE-773",
@@ -38,14 +44,20 @@
   "business_name": "프레스티지",
   "first_layout": "2-2-2",
   "business_layout": "2-3-2",
-  "economy_layout": "3-4-3",
-  "note": "배치(열 구성)는 좌석 번호 기준 추정",
+  "economy_layout": "3-3-3",
+  "note": "이코노미는 3-3-3 배치(공개 좌석 배치도 기준, 2026-11-15 수정)",
   "source_name": "SeatGuru · flightseatmap",
   "source_url": "https://seat.guru/airlines/Korean_Air/Korean_Air_Boeing_777-300.html",
   "cargo_volume": "—",
   "cargo_uld": "—",
   "cargo_weight": "약 10.6~17.1톤 (부피 기준 ~ 구조 한계)",
-  "cargo_src": "Aircraft Commerce(2014) 만석·최대탑재 조건 추정"
+  "cargo_src": "Aircraft Commerce(2014) 만석·최대탑재 조건 추정",
+  "assigned_flights": "",
+  "layout_source_name": "seatmaps.com",
+  "layout_source_url": "https://www.seatmaps.com/airlines/ke-korean-air/boeing-777-300/",
+  "layout_confidence": "medium",
+  "layout_counted": 338,
+  "layout_note": "seatmaps.com 배치도 기준. 일부 갤리·수납 위치는 표시가 없어 옷장으로 적음"
  },
  {
   "id": "OZ-333",
@@ -69,7 +81,13 @@
   "cargo_volume": "158.4 m³",
   "cargo_uld": "LD3 32개(표준 배치)",
   "cargo_weight": "약 7.2~12.0톤 (부피 기준 ~ 구조 한계)",
-  "cargo_src": "Airbus 제원 · Aircraft Commerce(2014) 만석·최대탑재 조건 추정"
+  "cargo_src": "Airbus 제원 · Aircraft Commerce(2014) 만석·최대탑재 조건 추정",
+  "assigned_flights": "",
+  "layout_source_name": "seatmaps.com",
+  "layout_source_url": "https://www.seatmaps.com/airlines/oz-asiana-airlines/airbus-a330-300/",
+  "layout_confidence": "high",
+  "layout_counted": 290,
+  "layout_note": "배치도상 오른쪽 G·H 열 번호가 왼쪽보다 한 열 앞서 45·46열은 일부 좌석만 있음"
  },
  {
   "id": "OZ-32Q",
@@ -93,7 +111,13 @@
   "cargo_volume": "약 51.7 m³",
   "cargo_uld": "LD3-45 컨테이너 10개",
   "cargo_weight": "공개 수치 없음 (협동체는 수하물 위주, 화물 여유 적음)",
-  "cargo_src": "Airbus A320 계열 제원"
+  "cargo_src": "Airbus A320 계열 제원",
+  "assigned_flights": "",
+  "layout_source_name": "seatmaps.com",
+  "layout_source_url": "https://www.seatmaps.com/airlines/oz-asiana-airlines/airbus-a321neo/",
+  "layout_confidence": "high",
+  "layout_counted": 188,
+  "layout_note": ""
  },
  {
   "id": "5J-32Q",
@@ -117,7 +141,13 @@
   "cargo_volume": "약 51.7 m³",
   "cargo_uld": "LD3-45 컨테이너 10개",
   "cargo_weight": "공개 수치 없음 (236석 만석 시 화물 여유 적음)",
-  "cargo_src": "Airbus A320 계열 제원"
+  "cargo_src": "Airbus A320 계열 제원",
+  "assigned_flights": "",
+  "layout_source_name": "aeroLOPA",
+  "layout_source_url": "https://www.aerolopa.com/5j-32q",
+  "layout_confidence": "high",
+  "layout_counted": 236,
+  "layout_note": "29열은 오른쪽 창가에 승무원 좌석이 있어 5석, 41열은 왼쪽 3석만 있음"
  },
  {
   "id": "5J-339",
@@ -141,7 +171,13 @@
   "cargo_volume": "A330-300과 동체 동일(약 158 m³)",
   "cargo_uld": "—",
   "cargo_weight": "공개 수치 없음 — 459석 만석이면 수하물이 많아 A330-300(7~12톤)보다 적을 가능성",
-  "cargo_src": "Airbus 제원(A330 계열) · 추정"
+  "cargo_src": "Airbus 제원(A330 계열) · 추정",
+  "assigned_flights": "",
+  "layout_source_name": "aeroLOPA",
+  "layout_source_url": "https://www.aerolopa.com/5j-339",
+  "layout_confidence": "high",
+  "layout_counted": 459,
+  "layout_note": "49~56열은 동체가 좁아져 2-3-2 배치"
  },
  {
   "id": "PR-321",
@@ -165,7 +201,13 @@
   "cargo_volume": "약 51.7 m³",
   "cargo_uld": "LD3-45 컨테이너 10개",
   "cargo_weight": "공개 수치 없음 (협동체는 수하물 위주, 화물 여유 적음)",
-  "cargo_src": "Airbus A320 계열 제원"
+  "cargo_src": "Airbus A320 계열 제원",
+  "assigned_flights": "",
+  "layout_source_name": "aeroLOPA",
+  "layout_source_url": "https://www.aerolopa.com/pr-321",
+  "layout_confidence": "high",
+  "layout_counted": 199,
+  "layout_note": "열 번호가 구역마다 건너뜀(21~23, 31~32, 41~54, 61~73)"
  },
  {
   "id": "7C-7M8",
@@ -189,7 +231,13 @@
   "cargo_volume": "43.7 m³ (벌크, 컨테이너 없음)",
   "cargo_uld": "—",
   "cargo_weight": "공개 수치 없음 (협동체는 수하물 위주, 화물 여유 적음)",
-  "cargo_src": "Boeing 제원표"
+  "cargo_src": "Boeing 제원표",
+  "assigned_flights": "",
+  "layout_source_name": "aeroLOPA",
+  "layout_source_url": "https://www.aerolopa.com/7c-7m8",
+  "layout_confidence": "high",
+  "layout_counted": 189,
+  "layout_note": "1열은 오른쪽에 갤리가 있어 왼쪽 3석만 있음"
  },
  {
   "id": "7C-738",
@@ -213,7 +261,13 @@
   "cargo_volume": "44.0 m³ (벌크, 컨테이너 없음)",
   "cargo_uld": "—",
   "cargo_weight": "공개 수치 없음 (협동체는 수하물 위주, 화물 여유 적음)",
-  "cargo_src": "Boeing 제원표"
+  "cargo_src": "Boeing 제원표",
+  "assigned_flights": "",
+  "layout_source_name": "seatmaps.com",
+  "layout_source_url": "https://seatmaps.com/airlines/7c-jeju-air/boeing-737-800/",
+  "layout_confidence": "high",
+  "layout_counted": 189,
+  "layout_note": "1열은 오른쪽에 갤리가 있어 왼쪽 3석만 있음"
  },
  {
   "id": "LJ-738",
@@ -237,7 +291,13 @@
   "cargo_volume": "44.0 m³ (벌크, 컨테이너 없음)",
   "cargo_uld": "—",
   "cargo_weight": "공개 수치 없음 (협동체는 수하물 위주, 화물 여유 적음)",
-  "cargo_src": "Boeing 제원표"
+  "cargo_src": "Boeing 제원표",
+  "assigned_flights": "",
+  "layout_source_name": "seatmaps.com",
+  "layout_source_url": "https://www.seatmaps.com/airlines/lj-jin-air/boeing-737-800/",
+  "layout_confidence": "high",
+  "layout_counted": 189,
+  "layout_note": "진에어는 열 번호를 28열부터 매김(28~59열). 28열은 왼쪽 3석만 있음"
  },
  {
   "id": "TW-738",
@@ -261,6 +321,72 @@
   "cargo_volume": "44.0 m³ (벌크, 컨테이너 없음)",
   "cargo_uld": "—",
   "cargo_weight": "공개 수치 없음 (협동체는 수하물 위주, 화물 여유 적음)",
-  "cargo_src": "Boeing 제원표"
+  "cargo_src": "Boeing 제원표",
+  "assigned_flights": "",
+  "layout_source_name": "seatmaps.com",
+  "layout_source_url": "https://seatmaps.com/airlines/tw-trinity-airways/boeing-737-800/",
+  "layout_confidence": "high",
+  "layout_counted": 189,
+  "layout_note": "1열은 왼쪽 3석만 있음"
+ },
+ {
+  "id": "BX-321",
+  "airline": "에어부산",
+  "airline_code": "BX",
+  "aircraft": "A321",
+  "aircraft_code": "321",
+  "aircraft_label": "A321 (중소형)",
+  "size": "중소형",
+  "total": 220,
+  "first": 0,
+  "business": 0,
+  "economy": 220,
+  "business_name": "",
+  "first_layout": "",
+  "business_layout": "",
+  "economy_layout": "3-3",
+  "note": "추정 배정 — 원문 스케줄에 기종이 없어 PlaneMapper 운항 이력(2026-09-01~10-24, 주로 HL7211)으로 A321-200(220석) 배정. 가끔 A320·195석 A321 투입. 최근 2주 운항 기록이 없어 동계 운휴 가능성",
+  "source_name": "PlaneMapper 운항 이력 · airfleets.net",
+  "source_url": "https://www.planemapper.com/flights/BX711",
+  "cargo_volume": "약 51.7 m³",
+  "cargo_uld": "LD3-45 컨테이너 10개",
+  "cargo_weight": "공개 수치 없음 (협동체는 수하물 위주, 화물 여유 적음)",
+  "cargo_src": "Airbus A320 계열 제원",
+  "assigned_flights": "BX711",
+  "layout_source_name": "AeroLOPA",
+  "layout_source_url": "https://www.aerolopa.com/bx-321-2",
+  "layout_confidence": "medium",
+  "layout_counted": 220,
+  "layout_note": "aeroLOPA 기준. 3번 문 쪽 짧은 열이 출처에 따라 52열 또는 53열(합계는 같음)"
+ },
+ {
+  "id": "RF-320",
+  "airline": "에어로케이",
+  "airline_code": "RF",
+  "aircraft": "A320",
+  "aircraft_code": "320",
+  "aircraft_label": "A320 (중소형)",
+  "size": "중소형",
+  "total": 180,
+  "first": 0,
+  "business": 0,
+  "economy": 180,
+  "business_name": "",
+  "first_layout": "",
+  "business_layout": "",
+  "economy_layout": "3-3",
+  "note": "추정 배정 — 원문 스케줄에 기종이 없어 Flightradar24 운항 이력(2026-11-08~11-14, A320 HL8385·HL8562·HL8595)으로 A320(180석) 배정",
+  "source_name": "Flightradar24 운항 이력 · Trip.com",
+  "source_url": "https://www.flightradar24.com/data/flights/rf521",
+  "cargo_volume": "약 37.4 m³",
+  "cargo_uld": "LD3-45 컨테이너 7개",
+  "cargo_weight": "공개 수치 없음 (협동체는 수하물 위주, 화물 여유 적음)",
+  "cargo_src": "Airbus A320 제원",
+  "assigned_flights": "RF521",
+  "layout_source_name": "seatmaps.com",
+  "layout_source_url": "https://seatmaps.com/airlines/rf-aero-k/airbus-a320/",
+  "layout_confidence": "medium",
+  "layout_counted": 180,
+  "layout_note": "seatmaps.com 기준. 뒤쪽 갤리는 출처에 표시가 없어 그리지 않음"
  }
 ]

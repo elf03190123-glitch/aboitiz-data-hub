@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/tokens.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-<script>window.DASH_SOURCES = ["flights", "glossary", "schedule_timeline", "schedule_week", "seat_configs", "week_meta", "winter_planned"];</script>
+<script>window.DASH_SOURCES = ["flights", "glossary", "schedule_timeline", "schedule_week", "seat_configs", "seat_layouts", "week_meta", "winter_planned"];</script>
 <script src="assets/dash-shim.js"></script>
 </head>
 <body>
@@ -165,6 +165,37 @@
 .ab-seat-one { min-height: 0; }
 .ab-table tr.ab-row-sel td { background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
 .ab-xlink-map[aria-pressed="true"] { font-weight: var(--cds-font-weight-medium); }
+#seatmap .ab-seat-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr)); }
+.ab-seat-svg { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+.ab-seat-svg svg { display: block; }
+.ab-fuse { fill: color-mix(in srgb, var(--color-fg) 3%, transparent); stroke: var(--color-border-line); }
+.ab-mon { fill: color-mix(in srgb, var(--color-fg) 12%, transparent); stroke: color-mix(in srgb, var(--color-fg) 25%, transparent); stroke-width: .5; }
+.ab-mon-t { fill: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); pointer-events: none; }
+.ab-door { fill: var(--color-fg-muted); }
+.ab-exit { fill: var(--color-warn); }
+.ab-seat-l { fill: var(--color-fg-muted); font-size: 9px; pointer-events: none; }
+.ab-seat-n { fill: var(--cds-text-secondary); font-size: 9px; font-variant-numeric: tabular-nums; }
+.ab-sw.ab-lg-door { background: var(--color-fg-muted); height: .3rem; }
+.ab-sw.ab-lg-exit { background: var(--color-warn); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.ab-sw.ab-lg-mon { background: color-mix(in srgb, var(--color-fg) 15%, transparent); border: 1px solid color-mix(in srgb, var(--color-fg) 25%, transparent); }
+.ab-seat-basis { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-xs); }
+.ab-warn-t { color: var(--color-warn); }
+.ab-seat-use { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-xs) var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-sm); font-variant-numeric: tabular-nums; }
+.ab-seat-use-l { color: var(--color-fg-muted); }
+.ab-route { border: 1px solid var(--color-border-line); border-radius: 999px; padding: 0 var(--cds-pad-sm); color: var(--color-fg); white-space: nowrap; }
+.ab-route-proj { border-color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.ab-seat-use-t { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); margin-left: auto; }
+.ab-seat-acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-md); }
+.ab-seat-note { flex: 1 1 12rem; }
+.ab-cmp-btn { padding: 2px var(--cds-pad-sm); }
+.ab-cmp-row { margin-bottom: var(--cds-gap-md); }
+.ab-cmp-h { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; gap: var(--cds-gap-xs); align-items: baseline; flex-wrap: wrap; margin-bottom: 2px; }
+.ab-cmp-h b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-body); }
+.ab-cmp-x { margin-left: auto; }
+.ab-cmp-k { color: var(--color-fg-muted); }
+.ab-sm-select { background-color: var(--color-bg); font-size: var(--cds-font-size-caption); min-height: 2rem; }
+.ab-sm-count { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+#chart-sm-supply { min-height: 14rem; }
 </style>
 
 <div class="ab">
@@ -229,7 +260,8 @@
           <li><span title="스케줄 원문에 쓰인 항공사·공항·기종 코드와 표기 규칙의 뜻. Claude가 일반 항공 코드 기준으로 작성한 참고표.">항공 스케줄 코드 사전 <span class="ab-dl-m">· 29행 · 2026-10-16</span></span><span><a href="data/glossary.csv" download>CSV</a><a href="data/glossary.json">JSON</a></span></li>
           <li><span title="각 항공편의 정확한 출발·도착 시각(한국 시각 기준, 자정 넘어는 +24시로 표시). 운항 시간대 시각화용.">운항 구간 타임라인 <span class="ab-dl-m">· 23행 · 2026-10-16</span></span><span><a href="data/schedule_timeline.csv" download>CSV</a><a href="data/schedule_timeline.json">JSON</a></span></li>
           <li><span title="인천국제공항공사 여객 출·도착 시간표(인천)와 한국공항공사 국제선 운항스케줄(부산·청주)에서 필리핀 5개 공항(마닐라·세부·보홀·클라크·칼리보) 노선만 골라 2026-10-16~10-22 실제 운항으로 정리한 양방향 표. 2026-10-16 조회, 공동운항은 실제 운항편 하나로 셈.">한국↔필리핀 주간 운항(공항 공식) <span class="ab-dl-m">· 54행 · 2026-10-16</span></span><span><a href="data/schedule_week.csv" download>CSV</a><a href="data/schedule_week.json">JSON</a></span></li>
-          <li><span title="필리핀 직항 스케줄에 나오는 항공사·기종별 클래스 좌석 수와 좌석 배치, 화물칸(벨리) 용적·컨테이너·적재 가능 무게 메모. 항공사 공개 자료·Airbus/Boeing 제원·좌석 배치도 사이트·Aircraft Commerce(2014) 추정을 바탕으로 Claude가 정리.">기종별 좌석 구성 <span class="ab-dl-m">· 11행 · 2026-10-17</span></span><span><a href="data/seat_configs.csv" download>CSV</a><a href="data/seat_configs.json">JSON</a></span></li>
+          <li><span title="필리핀 직항 스케줄에 나오는 항공사·기종별 클래스 좌석 수와 좌석 배치, 화물칸(벨리) 용적·컨테이너·적재 가능 무게 메모, 공개 좌석 배치도 출처와 확인 정도. 원문 스케줄에 기종이 없는 편은 assigned_flights 에 추정 배정 편명을 적음. 항공사 공개 자료·Airbus/Boeing 제원·aeroLOPA 등 좌석 배치도 사이트·Aircraft Commerce(2014) 추정을 바탕으로 Claude가 정리.">기종별 좌석 구성 <span class="ab-dl-m">· 13행 · 2026-11-15</span></span><span><a href="data/seat_configs.csv" download>CSV</a><a href="data/seat_configs.json">JSON</a></span></li>
+          <li><span title="기종마다 기수에서 꼬리까지 좌석 구간(클래스·열 번호·좌석 문자·빠진 열·좌석 수가 다른 열·비상구 열)과 갤리·화장실·옷장·출입문 위치를 순서대로 적은 표. aeroLOPA·SeatMaps 등 공개 좌석 배치도를 Claude가 옮겨 적은 것이며, 갤리·화장실·문 위치는 대략.">기종별 좌석 배치도 <span class="ab-dl-m">· 195행 · 2026-11-15</span></span><span><a href="data/seat_layouts.csv" download>CSV</a><a href="data/seat_layouts.json">JSON</a></span></li>
           <li><span title="주간 운항 스케줄의 조회 기간(7일)·조회일·포함된 한국 공항·시즌 안내. 업데이트 때 schedule_week와 함께 교체됩니다.">주간 스케줄 조회 기간 <span class="ab-dl-m">· 1행 · 2026-10-16</span></span><span><a href="data/week_meta.csv" download>CSV</a><a href="data/week_meta.json">JSON</a></span></li>
           <li><span title="공항 공식 동계 스케줄 공개 전, 뉴스로 확인된 지방 출발 필리핀 노선(예정·추진 중)과 근거 기사. 2026-10-16 기준 Claude 정리.">동계 지방발 필리핀편(예정) <span class="ab-dl-m">· 2행 · 2026-10-16</span></span><span><a href="data/winter_planned.csv" download>CSV</a><a href="data/winter_planned.json">JSON</a></span></li>
         </ul>
@@ -522,11 +554,57 @@
 
   <!-- 좌석 지도 -->
   <section class="ab-page" id="seatmap" hidden>
+    <p class="ab-lead">이번 주 한국에서 필리핀으로 뜨는 편에 어떤 기종이 들어가고, 그 기종의 좌석이 실제로 어떻게 놓였는지, 노선마다 좌석이 몇 석 공급되는지를 한곳에서 봅니다.</p>
+    <div class="ab-kpis" id="sm-kpis" style="margin-top: var(--cds-gap-md);">
+      <div class="ab-card ab-proj" id="sm-kpi-ceb">
+        <div class="ab-k-label">세부 막탄 CEB <span class="ab-tag">프로젝트 대상</span></div>
+        <div class="ab-num dash-skeleton" data-source="seatmap_kpi" data-field="ceb_seats" data-row="0">—</div>
+        <div class="ab-k-sub">한국 출발 주간 좌석 · 주 <span data-source="seatmap_kpi" data-field="ceb_weekly" data-row="0">—</span>회 · 프리미엄 <span data-source="seatmap_kpi" data-field="ceb_premium" data-row="0">—</span>석</div>
+        <div class="ab-k-warn">기종 미확인 <span data-source="seatmap_kpi" data-field="ceb_unknown" data-row="0">—</span>회 제외</div>
+      </div>
+      <div class="ab-card ab-proj" id="sm-kpi-tag">
+        <div class="ab-k-label">보홀 팡라오 TAG <span class="ab-tag">프로젝트 대상</span></div>
+        <div class="ab-num dash-skeleton" data-source="seatmap_kpi" data-field="tag_seats" data-row="0">—</div>
+        <div class="ab-k-sub">한국 출발 주간 좌석 · 주 <span data-source="seatmap_kpi" data-field="tag_weekly" data-row="0">—</span>회 · 프리미엄 <span data-source="seatmap_kpi" data-field="tag_premium" data-row="0">—</span>석</div>
+        <div class="ab-k-warn">기종 미확인 <span data-source="seatmap_kpi" data-field="tag_unknown" data-row="0">—</span>회 제외</div>
+      </div>
+      <div class="ab-card" id="sm-kpi-share">
+        <div class="ab-k-label">세부·보홀 비중</div>
+        <div class="ab-num"><span class="dash-skeleton" data-source="seatmap_kpi" data-field="proj_share" data-row="0">—</span>%</div>
+        <div class="ab-k-sub">한국 출발 필리핀행 주간 좌석 <span data-source="seatmap_kpi" data-field="all_seats" data-row="0">—</span>석 중</div>
+      </div>
+      <div class="ab-card" id="sm-kpi-cfg">
+        <div class="ab-k-label">투입 기종</div>
+        <div class="ab-num dash-skeleton" data-source="seatmap_kpi" data-field="configs" data-row="0">—</div>
+        <div class="ab-k-sub">항공사·기종 조합 · 추정 배정 좌석 <span data-source="seatmap_kpi" data-field="est_seats" data-row="0">—</span>석 포함</div>
+        <div class="ab-k-warn">기종 미확인 주 <span data-source="seatmap_kpi" data-field="unknown_weekly" data-row="0">—</span>회는 좌석에서 빠짐</div>
+      </div>
+    </div>
+    <div class="ab-card" id="card-sm-supply" style="margin-bottom: var(--cds-gap-md);">
+      <h3>도착 공항별 주간 좌석 공급 (한국 출발)</h3>
+      <p class="ab-note">주간 좌석 = 이번 주 공항 공식 스케줄의 운항 횟수 × 그 편 기종의 좌석 수입니다. 기종은 원문 스케줄을 따르고, 원문에 없는 편은 좌석 구성표에 '추정 배정'으로 적은 기종을 씁니다. 그래서 '항공편 상세' 탭의 공급석(원문 기종만 셈)보다 조금 많을 수 있습니다. 막대를 누르면 아래 배치도가 그 공항에 투입되는 기종으로 걸러집니다.</p>
+      <div class="ab-legend" id="sm-sup-legend"></div>
+      <div class="ab-chart" id="chart-sm-supply" data-source="seatmap_dest config_usage"><div class="ab-box"></div><div class="ab-tip" hidden></div></div>
+    </div>
+    <div class="ab-card" id="card-sm-compare" hidden style="margin-bottom: var(--cds-gap-md);">
+      <div class="ab-seat-one-head"><h3>기종 비교 (같은 축척)</h3><button type="button" class="ab-upd-cancel" id="sm-cmp-clear">비교 비우기</button></div>
+      <p class="ab-note">담은 기종을 같은 축척으로 위아래에 놓았습니다. 막대 길이는 좌석 열 수와 좌석 간격으로 정한 상대 길이라 실제 기체 길이와 정확히 비례하지는 않습니다. 최대 3개까지 담을 수 있고, 4번째를 담으면 가장 먼저 담은 기종이 빠집니다.</p>
+      <p class="ab-note" id="sm-cmp-hint">한 기종을 더 담으면 나란히 비교됩니다. 아래 카드의 '비교에 담기'를 누르세요.</p>
+      <div class="ab-chart ab-seat-one" data-source="seat_configs seat_layouts config_usage"><div class="ab-box ab-cmp-box"></div><div class="ab-tip" hidden></div></div>
+      <div class="ab-tablebox" style="margin-top: var(--cds-gap-md);">
+        <table class="ab-table" id="table-sm-compare"><thead><tr></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
     <div class="ab-card" id="card-seatmaps">
-      <h3>좌석 지도</h3>
-      <p class="ab-note">클래스별 좌석 수와 좌석 배치(예: 3-3-3)로 그린 개략도입니다. 카드의 '좌석 수 표에서 보기'를 누르면 기종별 좌석 표의 해당 줄로 이동합니다. 왼쪽이 기수(앞쪽)이며, 화장실·갤리·비상구 위치는 반영하지 않았습니다. 좌석 번호까지 보려면 각 카드의 출처 링크를 열어 보세요. 화물칸 메모의 무게는 승객·수하물을 다 실은 뒤 남는 화물 여유를 추정한 값으로, 노선 거리·연료·실제 탑승률에 따라 크게 달라집니다.</p>
+      <h3>좌석 배치도</h3>
+      <p class="ab-note">공개 좌석 배치도(aeroLOPA·SeatMaps 등)를 옮겨 그렸습니다. 왼쪽이 기수(앞쪽)이고, 위쪽 숫자는 열 번호, 칸 앞 글자는 좌석 문자입니다. 좌석에 마우스를 올리면 좌석 번호와 창가·통로 여부가 보입니다. 같은 항공사·기종이라도 기체마다 배치가 다를 수 있고, 갤리·화장실·문 위치는 대략입니다. 화물칸 메모의 무게는 승객·수하물을 다 실은 뒤 남는 화물 여유를 추정한 값입니다.</p>
+      <div class="ab-filters">
+        <div class="ab-frow"><span class="ab-flabel">도착 공항</span><span id="sm-chip-dest" role="group" aria-label="도착 공항"></span></div>
+        <div class="ab-frow"><span class="ab-flabel">기체 크기</span><span id="sm-chip-size" role="group" aria-label="기체 크기"></span></div>
+        <div class="ab-frow"><span class="ab-flabel">항공사</span><select class="dash-select ab-sm-select" id="sm-airline" aria-label="항공사"></select><span class="ab-sm-count" id="sm-count"></span></div>
+      </div>
       <div class="ab-legend" id="seat-legend"></div>
-      <div class="ab-chart" id="chart-seatmaps" data-source="seat_configs"><div class="ab-box ab-seat-cards"></div><div class="ab-tip" hidden></div></div>
+      <div class="ab-chart" id="chart-seatmaps" data-source="seat_configs seat_layouts config_usage"><div class="ab-box ab-seat-cards"></div><div class="ab-tip" hidden></div></div>
     </div>
   </section>
 
@@ -1226,92 +1304,495 @@ function drawSeatTable() {
     return tr;
   }));
 }
-function drawSeatMaps() {
-  const lg = document.getElementById('seat-legend');
-  lg.replaceChildren(...[['일등석', dash.colors[3]], ['비즈니스·프레스티지', dash.colors[0]], ['이코노미', dash.colors[2]]].map(([n, c]) => {
-    const s = document.createElement('span'); const sw = document.createElement('span'); sw.className = 'ab-sw'; sw.style.background = c; s.append(sw, document.createTextNode(n)); return s;
-  }));
-  const ctx = prep('chart-seatmaps', 'seat_configs'); if (!ctx) return;
-  const { box, rows } = ctx;
-  box.replaceChildren();
-  rows.forEach((s) => buildSeatCard(s, box, ctx, 'seatmap-', true));
-}
-function buildSeatCard(s, box, ctx, idPrefix, withBack) {
-  {
-    const card = document.createElement('div'); card.className = 'ab-seat-card'; card.id = `${idPrefix}${s.id}`;
-    const head = document.createElement('div'); head.className = 'ab-seat-head';
-    const nm = document.createElement('div');
-    const n1 = document.createElement('span'); n1.className = 'ab-seat-name'; n1.textContent = `${s.airline} · ${s.aircraft}`;
-    const n2 = document.createElement('span'); n2.className = 'ab-seat-code'; n2.textContent = `${s.airline_code} · ${s.aircraft_code} · ${s.size}`;
-    nm.append(n1, n2);
-    const tot = document.createElement('div'); tot.className = 'ab-seat-total'; tot.textContent = `${fmt(Number(s.total))}석`;
-    head.append(nm, tot);
-    const cabins = SEAT_CLS.filter((c) => Number(s[c.key]) > 0).map((c) => {
-      const groups = String(s[c.layout] || '3-3').split('-').map(Number);
-      const per = d3.sum(groups); const n = Number(s[c.key]);
-      return { ...c, name: c.label(s), n, groups, per, layout: s[c.layout], nrows: Math.ceil(n / per), fill: c.color() };
-    });
-    const cls = document.createElement('div'); cls.className = 'ab-seat-cls';
-    cabins.forEach((c) => {
-      const e = document.createElement('span'); const sw = document.createElement('span'); sw.className = 'ab-sw'; sw.style.background = c.fill;
-      const b = document.createElement('b'); b.textContent = `${fmt(c.n)}석`;
-      e.append(sw, document.createTextNode(`${c.name} `), b, document.createTextNode(` (${c.layout})`)); cls.append(e);
-    });
-    const svgWrap = document.createElement('div'); svgWrap.className = 'ab-seat-svg';
-    const foot = document.createElement('div'); foot.className = 'ab-seat-foot';
-    const nt = document.createElement('span'); nt.textContent = s.note || '';
-    const src = document.createElement('a'); src.href = s.source_url; src.target = '_blank'; src.rel = 'noopener noreferrer'; src.textContent = `출처: ${s.source_name}`;
-    if (withBack) {
-      const back = document.createElement('button'); back.type = 'button'; back.className = 'ab-xlink ab-xlink-tbl'; back.textContent = '좌석 수 표에서 보기';
-      back.addEventListener('click', () => goSeatLink('seats', `seatrow-${s.id}`));
-      foot.append(nt, back, src);
-    } else foot.append(nt, src);
-    const memo = document.createElement('div'); memo.className = 'ab-cargo';
-    const mh = document.createElement('div'); mh.className = 'ab-cargo-h'; mh.textContent = '화물칸(벨리) 메모';
-    const ml = document.createElement('dl');
-    [['적재 가능 무게', s.cargo_weight], ['화물칸 용적', s.cargo_volume], ['컨테이너', s.cargo_uld]].forEach(([k, v]) => {
-      if (!v || v === '—') return;
-      const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; ml.append(dt, dd);
-    });
-    const ms = document.createElement('div'); ms.className = 'ab-cargo-s'; ms.textContent = s.cargo_src ? `근거: ${s.cargo_src}` : '';
-    memo.append(mh, ml, ms);
-    card.append(head, cls, svgWrap, memo, foot);
-    box.append(card);
-    // seat map geometry (units: one economy seat = 1)
-    const aisle = 0.9, cabGap = 1.4, nose = 3, tail = 2;
-    const across = (c) => c.per + (c.groups.length - 1) * aisle;
-    const maxAcross = d3.max(cabins, across);
-    const lenUnits = nose + tail + d3.sum(cabins, (c) => c.nrows * c.pitch) + (cabins.length - 1) * cabGap;
-    const W = svgWrap.clientWidth || 300;
-    const u = Math.min(11, W / lenUnits);
-    const pad = u * 0.8;
-    const H = maxAcross * u + pad * 2;
-    const svg = d3.select(svgWrap).append('svg').attr('width', '100%').attr('height', H).attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
-      .attr('aria-label', `${s.airline} ${s.aircraft} 좌석 개략도, 총 ${s.total}석`);
-    const bodyW = lenUnits * u;
-    svg.append('rect').attr('x', 0.5).attr('y', 0.5).attr('width', bodyW - 1).attr('height', H - 1).attr('rx', H / 2).attr('ry', H / 2)
-      .attr('fill', 'none').attr('stroke', 'var(--color-border-line)');
-    let x = nose * u;
-    cabins.forEach((c, ci) => {
-      const g = svg.append('g').style('cursor', 'default');
-      const cw = c.nrows * c.pitch * u;
-      const y0 = pad + (maxAcross - across(c)) * u / 2;
-      g.append('rect').attr('x', x - u * 0.2).attr('y', pad * 0.4).attr('width', cw + u * 0.4).attr('height', H - pad * 0.8).attr('fill', 'transparent');
-      const seats = [];
-      for (let i = 0; i < c.n; i++) {
-        const row = Math.floor(i / c.per), k = i % c.per;
-        let gi = 0, acc = 0; while (k >= acc + c.groups[gi]) { acc += c.groups[gi]; gi++; }
-        seats.push({ x: x + row * c.pitch * u, y: y0 + (k + gi * aisle) * u });
+/* ===== 좌석 지도: 실제 배치도 · 노선별 공급석 · 비교 ===== */
+dash.calc('config_usage', {
+  inputs: ['flight_detail', 'flights', 'seat_configs'],
+  title: '기종별 투입 노선·주간 공급석',
+  description: '이번 주 공항 공식 스케줄의 한국 출발 편마다 기종을 좌석 구성표와 이어 노선·기종별 주간 운항 횟수와 공급석(운항 횟수 × 좌석 수)을 셉니다. 기종은 원문 스케줄을 따르고, 원문에 없는 편은 좌석 구성표의 배정 편명(assigned_flights)으로 추정합니다. 한 편명에 기종이 둘이면 원문의 기종별 횟수로 나눕니다.',
+  fn: (flight_detail, flights, seat_configs) => {
+    const norm = (s) => String(s || '').replace(/\s/g, '');
+    const strip = (a) => String(a || '').replace(/ \(.+\)$/, '');
+    const known = (v) => v !== null && v !== undefined && v !== '';
+    const rows = [];
+    flight_detail.filter((r) => r.dir === 'OUT' && r.source === '공항 공식').forEach((r) => {
+      const fn = norm(r.flight), pre = fn.slice(0, 2), weekly = Number(r.weekly);
+      const base = { flight: fn, airline: r.airline, kr_code: r.kr_code, kr_airport: r.kr_airport, ph_code: r.ph_code, ph_airport: r.ph_airport, project: r.project };
+      const byName = (a) => seat_configs.find((s) => s.airline_code === pre && s.aircraft === a);
+      const push = (c, a, w, basis) => {
+        const n = (k) => (c && w !== null ? w * Number(c[k] || 0) : null);
+        rows.push({ ...base, config_id: c ? c.id : '', aircraft: c ? c.aircraft : a, basis, weekly: w,
+          seats: c ? Number(c.total) : null, weekly_seats: n('total'), first_seats: n('first'), business_seats: n('business'), economy_seats: n('economy') });
+      };
+      const acs = r.aircraft ? r.aircraft.split(' / ') : [];
+      if (!acs.length) {
+        const est = seat_configs.find((s) => String(s.assigned_flights || '').split(',').map(norm).includes(fn));
+        push(est || null, '', weekly, est ? '추정 배정' : '기종 미확인');
+        return;
       }
-      const sw = Math.max(1, c.pitch * u - Math.max(1, u * 0.25)), sh = Math.max(1, u - Math.max(1, u * 0.25));
-      g.selectAll('rect.seat').data(seats).join('rect').attr('class', 'seat')
-        .attr('x', (p) => p.x).attr('y', (p) => p.y).attr('width', sw).attr('height', sh).attr('rx', Math.min(2, u * 0.2)).attr('fill', c.fill);
-      g.on('mousemove', (ev) => showTip(ctx, ev, `${s.airline} · ${s.aircraft}`, [`${c.name} ${fmt(c.n)}석`, `배치 ${c.layout} · 약 ${c.nrows}열`]))
-        .on('mouseleave', () => { ctx.tip.hidden = true; });
-      x += cw + (ci < cabins.length - 1 ? cabGap * u : 0);
+      if (acs.length === 1) { push(byName(acs[0]) || null, acs[0], weekly, '원문'); return; }
+      const parts = acs.map((a) => flights
+        .filter((f) => norm(f.flight) === fn && f.origin_code === r.kr_code && f.dest_code === r.ph_code && strip(f.aircraft) === a && known(f.weekly))
+        .reduce((s, f) => s + Number(f.weekly), 0));
+      const ok = parts.reduce((s, v) => s + v, 0) === weekly;
+      acs.forEach((a, i) => push(byName(a) || null, a, ok ? parts[i] : null, '원문'));
+    });
+    return rows.map((x, i) => ({ id: `${x.flight}-${x.kr_code}-${x.ph_code}-${x.config_id || 'none'}-${i}`, ...x }));
+  },
+});
+
+dash.calc('seatmap_dest', {
+  inputs: ['config_usage'],
+  title: '도착 공항별 주간 좌석 공급',
+  description: '기종별 투입 노선 계산을 필리핀 도착 공항별로 더한 한국 출발 주간 공급석(클래스별)과, 기종을 몰라 좌석을 셀 수 없는 운항 횟수.',
+  fn: (config_usage) => {
+    const order = ['CEB', 'TAG', 'MNL', 'CRK', 'KLO'];
+    const sum = (rs, k) => rs.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+    return order.map((c) => {
+      const rs = config_usage.filter((r) => r.ph_code === c);
+      if (!rs.length) return null;
+      return {
+        ph_code: c, ph_airport: rs[0].ph_airport, project: rs[0].project,
+        weekly: sum(rs, 'weekly'), weekly_seats: sum(rs, 'weekly_seats'),
+        first_seats: sum(rs, 'first_seats'), business_seats: sum(rs, 'business_seats'), economy_seats: sum(rs, 'economy_seats'),
+        unknown_weekly: sum(rs.filter((r) => r.weekly_seats === null), 'weekly'),
+        est_seats: sum(rs.filter((r) => r.basis === '추정 배정'), 'weekly_seats'),
+      };
+    }).filter(Boolean);
+  },
+});
+
+dash.calc('seatmap_kpi', {
+  inputs: ['seatmap_dest', 'config_usage'],
+  title: '세부·보홀 주간 좌석 공급 요약',
+  description: '한국 출발 세부(CEB)·보홀(TAG)행 주간 공급석, 필리핀 전체 대비 비중, 프리미엄(일등석·비즈니스) 좌석, 투입 기종 수.',
+  fn: (seatmap_dest, config_usage) => {
+    const g = (c) => seatmap_dest.find((r) => r.ph_code === c) || {};
+    const all = seatmap_dest.reduce((a, r) => a + r.weekly_seats, 0);
+    const ceb = g('CEB'), tag = g('TAG');
+    const proj = (ceb.weekly_seats || 0) + (tag.weekly_seats || 0);
+    const prem = (r) => (r.first_seats || 0) + (r.business_seats || 0);
+    return [{
+      ceb_seats: ceb.weekly_seats || 0, ceb_weekly: ceb.weekly || 0, ceb_unknown: ceb.unknown_weekly || 0, ceb_premium: prem(ceb),
+      tag_seats: tag.weekly_seats || 0, tag_weekly: tag.weekly || 0, tag_unknown: tag.unknown_weekly || 0, tag_premium: prem(tag),
+      all_seats: all, proj_share: all ? Math.round((proj / all) * 1000) / 10 : 0,
+      est_seats: seatmap_dest.reduce((a, r) => a + r.est_seats, 0),
+      unknown_weekly: seatmap_dest.reduce((a, r) => a + r.unknown_weekly, 0),
+      configs: new Set(config_usage.filter((r) => r.config_id).map((r) => r.config_id)).size,
+    }];
+  },
+});
+
+const SM_DEST = [['ALL', '전체'], ['CEB', '세부'], ['TAG', '보홀'], ['MNL', '마닐라'], ['CRK', '클라크'], ['KLO', '칼리보']];
+let smDest = 'ALL', smAir = 'ALL', smSize = 'ALL', smCmp = [];
+const SM_CAB = { F: 0, J: 1, Y: 2 };
+const SM_AISLE = 0.8, SM_PADY = 0.7, SM_NOSE = 3.2, SM_TAIL = 2.6;
+
+function fillSeatmapMarks() {
+  document.querySelectorAll('#seatmap [data-source="seatmap_kpi"][data-field]').forEach((el) => {
+    const d = dash.data('seatmap_kpi');
+    if (d.status !== 'ok') { if (d.status !== 'loading') el.classList.remove('dash-skeleton'); return; }
+    el.classList.remove('dash-skeleton');
+    const v = d.data[0] ? d.data[0][el.dataset.field] : null;
+    el.textContent = v === null || v === undefined ? '—' : (typeof v === 'number' ? fmt(v) : String(v));
+  });
+  document.querySelectorAll('#seatmap .ab-k-warn').forEach((el) => {
+    const span = el.querySelector('[data-field]');
+    el.style.visibility = span && span.textContent !== '0' && span.textContent !== '—' ? 'visible' : 'hidden';
+  });
+}
+
+function seatLegend(el, withPlan) {
+  if (!el) return;
+  const items = [['일등석', dash.colors[3]], ['비즈니스·프레스티지', dash.colors[0]], ['이코노미', dash.colors[2]]].map(([n, c]) => {
+    const s = document.createElement('span'); const sw = document.createElement('span'); sw.className = 'ab-sw'; sw.style.background = c; s.append(sw, document.createTextNode(n)); return s;
+  });
+  if (withPlan) {
+    [['ab-lg-door', '출입문·비상문'], ['ab-lg-exit', '비상구 열(문·날개 위 비상구 바로 뒤)'], ['ab-lg-mon', 'G 갤리 · WC 화장실 · CL 옷장']].forEach(([c, n]) => {
+      const s = document.createElement('span'); const sw = document.createElement('span'); sw.className = `ab-sw ${c}`; s.append(sw, document.createTextNode(n)); items.push(s);
     });
   }
+  el.replaceChildren(...items);
 }
+
+function smParseLetters(str) {
+  const slots = []; let pos = 0, aisles = 0, gap = false;
+  for (const ch of String(str || '')) {
+    if (ch === ' ') { if (slots.length) gap = true; continue; }
+    if (gap) { aisles++; gap = false; }
+    slots.push({ letter: ch, pos: pos + aisles * SM_AISLE, group: aisles });
+    pos++;
+  }
+  const width = pos ? pos + aisles * SM_AISLE : 0;
+  slots.forEach((sl, i) => {
+    const prev = slots[i - 1], next = slots[i + 1];
+    sl.where = i === 0 || i === slots.length - 1 ? '창가' : ((prev && prev.group !== sl.group) || (next && next.group !== sl.group) ? '통로' : '가운데');
+  });
+  return { slots, width };
+}
+function smSeqLetters(layout) {
+  const groups = String(layout || '3-3').split('-').map(Number).filter((n) => n > 0);
+  const pool = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let i = 0;
+  return groups.map((n) => { let s = ''; for (let k = 0; k < n; k++) s += pool[i++] || '?'; return s; }).join(' ');
+}
+function smSynth(s) {
+  const segs = [{ kind: 'door' }, { kind: 'galley', side: 'C' }];
+  [['F', 'first', 'first_layout'], ['J', 'business', 'business_layout'], ['Y', 'economy', 'economy_layout']].forEach(([cab, k, lk]) => {
+    const n = Number(s[k]); if (!n) return;
+    const letters = smSeqLetters(s[lk]); const per = letters.replace(/ /g, '').length;
+    const rows = Math.ceil(n / per); const rem = n - (rows - 1) * per;
+    segs.push({ kind: 'seats', cabin: cab, row_from: 1, row_to: rows, letters, partial_rows: rem < per ? `${rows}:${letters.replace(/ /g, '').slice(0, rem)}` : '', synthetic: true });
+    if (cab !== 'Y') segs.push({ kind: 'door' });
+  });
+  segs.push({ kind: 'lav', side: 'LR' }, { kind: 'galley', side: 'C' }, { kind: 'door' });
+  return segs;
+}
+function smNums(str) { return new Set(String(str || '').split(/[,\s]+/).filter(Boolean).map(Number)); }
+
+function planModel(s, layoutRows) {
+  const real = layoutRows.filter((r) => r.config_id === s.id).sort((a, b) => Number(a.seq) - Number(b.seq));
+  const segs = real.length ? real : smSynth(s);
+  const seatSegs = segs.filter((g) => g.kind === 'seats');
+  const parsed = new Map(seatSegs.map((g) => [g, smParseLetters(g.letters)]));
+  const Wy = d3.max([...parsed.values()], (p) => p.width) || 6;
+  const wide = Wy >= 8;
+  const pitchOf = (cab) => (cab === 'F' ? (wide ? 2.4 : 1.8) : cab === 'J' ? (wide ? 2.0 : 1.4) : 1);
+  const items = []; let x = SM_NOSE, zone = null, counted = 0;
+  segs.forEach((g) => {
+    if (g.kind === 'door') { items.push({ type: 'door', x }); x += 0.7; zone = null; return; }
+    if (g.kind !== 'seats') {
+      const occ = g.side === 'L' ? ['t'] : g.side === 'R' ? ['b'] : ['t', 'b'];
+      if (!zone || occ.some((o) => zone.occ.has(o))) { zone = { x, occ: new Set() }; x += 1.5; }
+      occ.forEach((o) => zone.occ.add(o));
+      items.push({ type: 'mon', kind: g.kind, side: g.side || 'C', x: zone.x, len: 1.3 });
+      return;
+    }
+    zone = null;
+    const p = parsed.get(g); const k = Wy / (p.width || 1);
+    const cab = String(g.cabin || 'Y').toUpperCase(); const cls = SEAT_CLS[SM_CAB[cab] ?? 2];
+    const skip = smNums(g.skip_rows), exits = smNums(g.exit_rows);
+    const partial = new Map(String(g.partial_rows || '').split(';').map((t) => t.split(':')).filter((t) => t.length === 2 && t[0].trim()).map(([r, l]) => [Number(r), l]));
+    const block = { type: 'block', cab, cls, x, k, p, rows: [], synthetic: !!g.synthetic };
+    x += 1.0;
+    const pitch = pitchOf(cab);
+    for (let r = Number(g.row_from); r <= Number(g.row_to); r++) {
+      if (skip.has(r)) continue;
+      let slots = p.slots;
+      if (partial.has(r)) {
+        const str = partial.get(r); const want = new Set(str.replace(/ /g, ''));
+        const hit = p.slots.filter((sl) => want.has(sl.letter));
+        if (hit.length === want.size) slots = hit;
+        else { const own = smParseLetters(str); const f = own.width ? p.width / own.width : 1; slots = own.slots.map((sl) => ({ ...sl, pos: sl.pos * f })); }
+      }
+      block.rows.push({ num: r, x, pitch, exit: exits.has(r), slots });
+      counted += slots.length; x += pitch;
+    }
+    items.push(block);
+    x += 0.3;
+  });
+  x += SM_TAIL;
+  return { s, real: real.length > 0, Wy, len: x, items, counted, wide };
+}
+
+function renderPlan(wrap, model, u, ctx) {
+  const { s, Wy, len, items } = model;
+  const top = 15, H = (Wy + 2 * SM_PADY) * u, W = Math.ceil(len * u) + 2;
+  const svg = d3.select(wrap).append('svg').attr('width', W).attr('height', top + H + 6).attr('viewBox', `0 0 ${W} ${top + H + 6}`)
+    .attr('role', 'img').attr('aria-label', `${s.airline} ${s.aircraft} 좌석 배치도, ${model.real ? '공개 배치도 기준' : '개략도'} ${fmt(model.counted)}석`);
+  svg.append('rect').attr('class', 'ab-fuse').attr('x', 0.5).attr('y', top + 0.5).attr('width', len * u - 1).attr('height', H - 1).attr('rx', H / 2).attr('ry', H / 2);
+  const yOf = (pos, k) => top + (SM_PADY + pos * k) * u;
+  const seats = [], mons = [], doors = [], exits = [], letters = [], nums = [];
+  let lastNumX = -99;
+  items.forEach((it) => {
+    if (it.type === 'door') doors.push(it);
+    else if (it.type === 'mon') mons.push(it);
+    else {
+      if (!it.synthetic && it.k * u >= 8) it.p.slots.forEach((sl) => letters.push({ x: (it.x + 0.5) * u, y: yOf(sl.pos + 0.5, it.k), t: sl.letter }));
+      it.rows.forEach((r, i) => {
+        if (r.exit) exits.push(r.x);
+        r.slots.forEach((sl) => seats.push({ x: r.x, w: r.pitch, y: sl.pos, k: it.k, row: r.num, letter: sl.letter, where: sl.where, exit: r.exit, cls: it.cls, synthetic: it.synthetic }));
+        const cx = (r.x + r.pitch / 2) * u;
+        if (!it.synthetic && (i === 0 || r.num % 5 === 0 || i === it.rows.length - 1) && cx - lastNumX >= 18) { nums.push({ x: cx, t: r.num }); lastNumX = cx; }
+      });
+    }
+  });
+  const g = svg.append('g');
+  g.selectAll('rect.seat').data(seats).join('rect').attr('class', 'seat')
+    .attr('x', (d) => d.x * u + 0.5).attr('y', (d) => yOf(d.y, d.k) + d.k * u * 0.09)
+    .attr('width', (d) => Math.max(1, d.w * u * 0.8)).attr('height', (d) => Math.max(1, d.k * u * 0.82))
+    .attr('rx', (d) => Math.min(3, d.w * u * 0.18)).style('fill', (d) => d.cls.color());
+  g.selectAll('g.mon').data(mons).join((en) => {
+    const m = en.append('g').attr('class', 'mon');
+    m.each(function (d) {
+      const parts = d.side === 'LR' ? [[0, 0.44], [0.56, 0.44]] : d.side === 'L' ? [[0, 0.44]] : d.side === 'R' ? [[0.56, 0.44]] : [[0.2, 0.6]];
+      parts.forEach(([o, h]) => {
+        const gx = d.x * u, gy = top + (SM_PADY + o * Wy) * u, gw = d.len * u, gh = h * Wy * u;
+        d3.select(this).append('rect').attr('class', 'ab-mon').attr('x', gx).attr('y', gy).attr('width', gw).attr('height', gh).attr('rx', 2);
+        const lab = d.kind === 'galley' ? 'G' : d.kind === 'lav' ? 'WC' : 'CL';
+        if (gw >= 11 && gh >= 9) d3.select(this).append('text').attr('class', 'ab-mon-t').attr('x', gx + gw / 2).attr('y', gy + gh / 2).attr('dy', '0.35em').attr('text-anchor', 'middle')
+          .style('font-size', `${Math.min(10, gw * (lab === 'WC' ? 0.5 : 0.75))}px`).text(lab);
+      });
+    });
+    return m;
+  });
+  doors.forEach((d) => {
+    [top - 1.5, top + H - 2.5].forEach((yy) => svg.append('rect').attr('class', 'ab-door').attr('x', d.x * u).attr('y', yy).attr('width', Math.max(3, 0.7 * u)).attr('height', 4).attr('rx', 1));
+  });
+  exits.forEach((ex) => {
+    const xx = ex * u;
+    svg.append('path').attr('class', 'ab-exit').attr('d', `M${xx - 4},${top + 1} L${xx},${top - 5} L${xx + 4},${top + 1} Z`);
+    svg.append('path').attr('class', 'ab-exit').attr('d', `M${xx - 4},${top + H - 1} L${xx},${top + H + 5} L${xx + 4},${top + H - 1} Z`);
+  });
+  svg.append('g').selectAll('text').data(letters).join('text').attr('class', 'ab-seat-l').attr('x', (d) => d.x).attr('y', (d) => d.y).attr('dy', '0.35em').attr('text-anchor', 'middle').text((d) => d.t);
+  svg.append('g').selectAll('text').data(nums).join('text').attr('class', 'ab-seat-n').attr('x', (d) => d.x).attr('y', top - 4).attr('text-anchor', 'middle').text((d) => d.t);
+  svg.on('mousemove', (ev) => {
+    const d = d3.select(ev.target).datum();
+    if (!d || !ctx) { if (ctx) ctx.tip.hidden = true; return; }
+    if (d.cls) {
+      const nm = d.cls.label(s);
+      showTip(ctx, ev, `${s.airline} · ${s.aircraft}`, d.synthetic ? [`${nm} (개략도 — 좌석 번호 없음)`] : [`${d.row}${d.letter} · ${nm}`, `${d.where} 좌석${d.exit ? ' · 비상구 열' : ''}`]);
+    } else if (d.kind) showTip(ctx, ev, `${s.airline} · ${s.aircraft}`, [{ galley: '갤리(기내 주방)', lav: '화장실', closet: '옷장·수납' }[d.kind] || d.kind]);
+  }).on('mouseleave', () => { if (ctx) ctx.tip.hidden = true; });
+  return svg;
+}
+
+function smUsage(s) {
+  const d = dash.data('config_usage');
+  return d.status === 'ok' ? d.data.filter((r) => r.config_id === s.id) : [];
+}
+
+function buildSeatCard(s, box, ctx, idPrefix, withBack, opt) {
+  opt = opt || {};
+  const lay = dash.data('seat_layouts');
+  const model = planModel(s, lay.status === 'ok' ? lay.data : []);
+  const card = document.createElement('div'); card.className = 'ab-seat-card'; card.id = `${idPrefix}${s.id}`;
+  const head = document.createElement('div'); head.className = 'ab-seat-head';
+  const nm = document.createElement('div');
+  const n1 = document.createElement('span'); n1.className = 'ab-seat-name'; n1.textContent = `${s.airline} · ${s.aircraft}`;
+  const n2 = document.createElement('span'); n2.className = 'ab-seat-code'; n2.textContent = `${s.airline_code} · ${s.aircraft_code} · ${s.size}`;
+  nm.append(n1, n2);
+  const tot = document.createElement('div'); tot.className = 'ab-seat-total'; tot.textContent = `${fmt(Number(s.total))}석`;
+  head.append(nm, tot);
+  const cls = document.createElement('div'); cls.className = 'ab-seat-cls';
+  SEAT_CLS.filter((c) => Number(s[c.key]) > 0).forEach((c) => {
+    const e = document.createElement('span'); const sw = document.createElement('span'); sw.className = 'ab-sw'; sw.style.background = c.color();
+    const b = document.createElement('b'); b.textContent = `${fmt(Number(s[c.key]))}석`;
+    e.append(sw, document.createTextNode(`${c.label(s)} `), b, document.createTextNode(` (${s[c.layout]})`)); cls.append(e);
+  });
+  const basis = document.createElement('div'); basis.className = 'ab-seat-basis';
+  if (model.real) {
+    const conf = { high: '높음', medium: '보통', low: '낮음' }[s.layout_confidence] || '';
+    basis.textContent = `공개 좌석 배치도 기준${conf ? ` · 확인 정도 ${conf}` : ''}${model.counted !== Number(s.total) ? ` · 배치도 집계 ${fmt(model.counted)}석(좌석 수 표와 ${fmt(Math.abs(model.counted - Number(s.total)))}석 차이)` : ''}`;
+    if (model.counted !== Number(s.total)) basis.classList.add('ab-warn-t');
+  } else basis.textContent = '개략도 — 공개 배치도 자료가 없어 좌석 수와 배치로만 그렸습니다(열 번호·비상구 없음).';
+  const use = smUsage(s);
+  const useBox = document.createElement('div'); useBox.className = 'ab-seat-use';
+  if (opt.usage !== false) {
+    const lbl = document.createElement('span'); lbl.className = 'ab-seat-use-l'; lbl.textContent = '이번 주 투입';
+    useBox.append(lbl);
+    if (!use.length) useBox.append(document.createTextNode('— 이번 주 한국 출발 편 없음'));
+    const byRoute = d3.groups(use, (r) => `${r.kr_code}-${r.ph_code}`);
+    byRoute.forEach(([, rs]) => {
+      const r0 = rs[0]; const w = d3.sum(rs, (r) => r.weekly || 0); const unk = rs.some((r) => r.weekly === null);
+      const chip = document.createElement('span'); chip.className = `ab-route${r0.project === 'Y' ? ' ab-route-proj' : ''}`;
+      chip.textContent = `${r0.kr_airport}→${r0.ph_airport} 주${unk ? '?' : w}회 · ${[...new Set(rs.map((r) => r.flight))].join('·')}${rs.some((r) => r.basis === '추정 배정') ? ' (추정)' : ''}`;
+      useBox.append(chip);
+    });
+    const ws = d3.sum(use, (r) => r.weekly_seats || 0);
+    if (ws) { const b = document.createElement('span'); b.className = 'ab-seat-use-t'; b.textContent = `주간 공급석 ${fmt(ws)}석`; useBox.append(b); }
+  }
+  const svgWrap = document.createElement('div'); svgWrap.className = 'ab-seat-svg';
+  const memo = document.createElement('div'); memo.className = 'ab-cargo';
+  const mh = document.createElement('div'); mh.className = 'ab-cargo-h'; mh.textContent = '화물칸(벨리) 메모';
+  const ml = document.createElement('dl');
+  [['적재 가능 무게', s.cargo_weight], ['화물칸 용적', s.cargo_volume], ['컨테이너', s.cargo_uld]].forEach(([k, v]) => {
+    if (!v || v === '—') return;
+    const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; ml.append(dt, dd);
+  });
+  const ms = document.createElement('div'); ms.className = 'ab-cargo-s'; ms.textContent = s.cargo_src ? `근거: ${s.cargo_src}` : '';
+  memo.append(mh, ml, ms);
+  const hasMemo = ml.childElementCount > 0;
+  const foot = document.createElement('div'); foot.className = 'ab-seat-foot';
+  const nt = document.createElement('span'); nt.className = 'ab-seat-note'; nt.textContent = [s.note, s.layout_note].filter(Boolean).join(' · ');
+  const acts = document.createElement('span'); acts.className = 'ab-seat-acts';
+  if (opt.compare) {
+    const on = smCmp.includes(s.id);
+    const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'ab-chip ab-cmp-btn'; cb.setAttribute('aria-pressed', on ? 'true' : 'false');
+    cb.textContent = on ? '비교에서 빼기' : '비교에 담기';
+    cb.addEventListener('click', () => {
+      smCmp = smCmp.includes(s.id) ? smCmp.filter((x) => x !== s.id) : [...smCmp, s.id].slice(-3);
+      drawSeatMaps();
+      if (smCmp.length) document.getElementById('card-sm-compare')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    acts.append(cb);
+  }
+  if (withBack) {
+    const back = document.createElement('button'); back.type = 'button'; back.className = 'ab-xlink ab-xlink-tbl'; back.textContent = '좌석 수 표에서 보기';
+    back.addEventListener('click', () => goSeatLink('seats', `seatrow-${s.id}`));
+    acts.append(back);
+  }
+  const srcs = [[s.source_url, `${s.assigned_flights ? '기종 배정' : '좌석 수'}: ${s.source_name}`]];
+  if (model.real && s.layout_source_url && s.layout_source_url !== s.source_url) srcs.push([s.layout_source_url, `배치도: ${s.layout_source_name || '출처'}`]);
+  srcs.forEach(([href, t]) => { if (!href) return; const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t; acts.append(a); });
+  foot.append(nt, acts);
+  card.append(head, cls, basis);
+  if (opt.usage !== false) card.append(useBox);
+  card.append(svgWrap);
+  if (hasMemo) card.append(memo);
+  card.append(foot);
+  box.append(card);
+  const W = svgWrap.clientWidth || 320;
+  const u = Math.max(7, Math.min(15, (W - 2) / model.len));
+  renderPlan(svgWrap, model, u, ctx);
+  return card;
+}
+
+function drawSmSupply() {
+  const ctx = prep('chart-sm-supply', 'seatmap_dest'); if (!ctx) return;
+  const { box, tip, rows } = ctx;
+  const W = box.clientWidth; if (!W) return;
+  const segs = [['first_seats', SEAT_CLS[0]], ['business_seats', SEAT_CLS[1]], ['economy_seats', SEAT_CLS[2]]];
+  const rowH = 38, top = 4, bottom = 26, H = top + rows.length * rowH + bottom;
+  box.replaceChildren();
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('role', 'img').attr('aria-label', '필리핀 도착 공항별 한국 출발 주간 좌석 공급, 클래스별 누적 막대');
+  const lab = (r) => `${r.ph_airport} ${r.ph_code}`;
+  const end = (r) => `${fmt(r.weekly_seats)}석${r.unknown_weekly ? ` · 기종 미확인 ${r.unknown_weekly}회` : ''}`;
+  const labelW = measure(svg, rows.map(lab), 'ab-tick-strong');
+  const endW = measure(svg, rows.map(end), 'ab-tick');
+  const left = labelW + 12, right = Math.min(endW + 12, W * 0.45);
+  const max = d3.max(rows, (r) => r.weekly_seats) || 1;
+  const x = d3.scaleLinear([0, max], [left, Math.max(left + 40, W - right)]).nice();
+  const y = d3.scaleBand(rows.map((r) => r.ph_code), [top, top + rows.length * rowH]).padding(0.3);
+  const ticks = x.ticks(Math.max(2, Math.floor((W - left - right) / 80)));
+  svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', (t) => x(t)).attr('x2', (t) => x(t)).attr('y1', top).attr('y2', H - bottom).attr('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('class', 'ab-tick').attr('x', (t) => x(t)).attr('y', H - 8).attr('text-anchor', 'middle').text((t) => fmt(t));
+  const use = dash.data('config_usage');
+  rows.forEach((r) => {
+    let acc = 0;
+    const sel = smDest === r.ph_code;
+    segs.forEach(([k, c]) => {
+      const v = Number(r[k]) || 0;
+      if (v > 0) svg.append('rect').attr('x', x(acc)).attr('y', y(r.ph_code)).attr('width', Math.max(1, x(acc + v) - x(acc) - 1)).attr('height', y.bandwidth()).attr('rx', 3)
+        .style('fill', c.color()).style('opacity', smDest === 'ALL' || sel ? 1 : 0.35);
+      acc += v;
+    });
+    svg.append('text').attr('class', r.project === 'Y' || sel ? 'ab-tick-strong' : 'ab-tick').attr('x', left - 8).attr('y', y(r.ph_code) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(lab(r));
+    svg.append('text').attr('class', 'ab-tick').attr('x', x(acc) + 6).attr('y', y(r.ph_code) + y.bandwidth() / 2).attr('dy', '0.35em').text(end(r));
+    const lines = () => {
+      const rs = use.status === 'ok' ? use.data.filter((u) => u.ph_code === r.ph_code) : [];
+      const byAir = d3.rollups(rs, (v) => [d3.sum(v, (u) => u.weekly_seats || 0), d3.sum(v, (u) => u.weekly || 0), v.some((u) => u.weekly_seats === null)], (u) => u.airline).sort((a, b) => b[1][0] - a[1][0]);
+      return [`주 ${r.weekly}회 · ${fmt(r.weekly_seats)}석 (일등석 ${fmt(r.first_seats)} · 비즈니스 ${fmt(r.business_seats)} · 이코노미 ${fmt(r.economy_seats)})`,
+        ...byAir.map(([a, [ws, w, unk]]) => `${a} 주${w}회 · ${ws ? `${fmt(ws)}석` : '좌석 미확인'}${unk && ws ? ' + 미확인 편' : ''}`), '누르면 아래 배치도를 이 공항 기종으로 거릅니다'];
+    };
+    svg.append('rect').attr('x', 0).attr('y', y(r.ph_code) - 4).attr('width', W).attr('height', y.bandwidth() + 8).attr('fill', 'transparent').style('cursor', 'pointer')
+      .on('mousemove', (event) => { tip.classList.add('ab-tip-wrap'); showTip(ctx, event, lab(r), lines()); })
+      .on('mouseleave', () => { tip.hidden = true; })
+      .on('click', () => { smDest = smDest === r.ph_code ? 'ALL' : r.ph_code; drawSeatMaps(); document.getElementById('card-seatmaps')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  });
+}
+
+function smFilters(configs) {
+  const seg = (el, opts, cur, set) => {
+    if (!el) return;
+    el.className = 'ab-seg';
+    el.replaceChildren(...opts.map(([v, n]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ab-seg-b'; b.textContent = n;
+      b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
+      b.addEventListener('click', () => { set(v); drawSeatMaps(); });
+      return b;
+    }));
+  };
+  seg(document.getElementById('sm-chip-dest'), SM_DEST, smDest, (v) => { smDest = v; });
+  seg(document.getElementById('sm-chip-size'), [['ALL', '전체'], ['대형', '대형(쌍통로)'], ['중소형', '중소형(단일 통로)']], smSize, (v) => { smSize = v; });
+  const sel = document.getElementById('sm-airline');
+  if (sel) {
+    const airs = [...new Set(configs.map((s) => s.airline))];
+    if (smAir !== 'ALL' && !airs.includes(smAir)) smAir = 'ALL';
+    sel.replaceChildren(new Option('모든 항공사', 'ALL'), ...airs.map((a) => new Option(a, a)));
+    sel.value = smAir;
+    sel.onchange = () => { smAir = sel.value; drawSeatMaps(); };
+  }
+}
+
+function drawSmCompare(configs, ctxBase) {
+  const card = document.getElementById('card-sm-compare'); if (!card) return;
+  const picked = smCmp.map((id) => configs.find((s) => s.id === id)).filter(Boolean);
+  card.hidden = picked.length === 0;
+  const box = card.querySelector('.ab-box'); const tip = card.querySelector('.ab-tip');
+  const tbl = document.getElementById('table-sm-compare');
+  if (!picked.length) { if (box) box.replaceChildren(); return; }
+  const hint = document.getElementById('sm-cmp-hint');
+  if (hint) hint.hidden = picked.length > 1;
+  const lay = dash.data('seat_layouts');
+  const models = picked.map((s) => planModel(s, lay.status === 'ok' ? lay.data : []));
+  box.replaceChildren();
+  const W = box.clientWidth || 320;
+  const maxLen = d3.max(models, (m) => m.len);
+  const u = Math.max(5, Math.min(15, (W - 2) / maxLen));
+  const ctx = { wrap: card.querySelector('.ab-chart'), box, tip, rows: ctxBase.rows };
+  models.forEach((m) => {
+    const row = document.createElement('div'); row.className = 'ab-cmp-row';
+    const h = document.createElement('div'); h.className = 'ab-cmp-h';
+    const b = document.createElement('b'); b.textContent = `${m.s.airline} · ${m.s.aircraft}`;
+    const sub = document.createElement('span'); sub.textContent = ` ${fmt(Number(m.s.total))}석 · 기체 길이 비례`;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'ab-xlink ab-xlink-tbl ab-cmp-x'; x.textContent = '빼기';
+    x.setAttribute('aria-label', `${m.s.airline} ${m.s.aircraft} 비교에서 빼기`);
+    x.addEventListener('click', () => { smCmp = smCmp.filter((id) => id !== m.s.id); drawSeatMaps(); });
+    h.append(b, sub, x);
+    const wrap = document.createElement('div'); wrap.className = 'ab-seat-svg';
+    row.append(h, wrap); box.append(row);
+    renderPlan(wrap, m, u, ctx);
+  });
+  if (!tbl) return;
+  const usage = (s) => smUsage(s);
+  const prem = (s) => Number(s.first) + Number(s.business);
+  const metrics = [
+    ['총 좌석', (s) => `${fmt(Number(s.total))}석`],
+    ['일등석', (s) => (Number(s.first) ? `${fmt(Number(s.first))}석 (${s.first_layout})` : '—')],
+    ['비즈니스', (s) => (Number(s.business) ? `${fmt(Number(s.business))}석 (${s.business_layout})` : '—')],
+    ['이코노미', (s) => `${fmt(Number(s.economy))}석 (${s.economy_layout})`],
+    ['프리미엄 비중', (s) => `${Math.round((prem(s) / Number(s.total)) * 1000) / 10}%`],
+    ['이번 주 투입 노선', (s) => [...new Set(usage(s).map((r) => `${r.kr_airport}→${r.ph_airport}`))].join(', ') || '—'],
+    ['주간 운항', (s) => { const u2 = usage(s); return u2.length ? `${d3.sum(u2, (r) => r.weekly || 0)}회` : '—'; }],
+    ['주간 공급석', (s) => { const v = d3.sum(usage(s), (r) => r.weekly_seats || 0); return v ? `${fmt(v)}석` : '—'; }],
+    ['화물 적재 여유(추정)', (s) => s.cargo_weight || '—'],
+  ];
+  const thead = tbl.querySelector('thead tr'); const tbody = tbl.querySelector('tbody');
+  const th0 = document.createElement('th'); th0.textContent = '항목';
+  thead.replaceChildren(th0, ...picked.map((s) => { const th = document.createElement('th'); th.textContent = `${s.airline} ${s.aircraft}`; return th; }));
+  tbody.replaceChildren(...metrics.map(([n, f]) => {
+    const tr = document.createElement('tr'); const td0 = document.createElement('td'); td0.className = 'ab-nowrap ab-cmp-k'; td0.textContent = n; tr.append(td0);
+    picked.forEach((s) => { const td = document.createElement('td'); td.textContent = f(s); tr.append(td); });
+    return tr;
+  }));
+}
+
+function drawSeatMaps() {
+  fillSeatmapMarks();
+  seatLegend(document.getElementById('seat-legend'), true);
+  seatLegend(document.getElementById('sm-sup-legend'), false);
+  drawSmSupply();
+  const ctx = prep('chart-seatmaps', 'seat_configs'); if (!ctx) return;
+  const { box, rows } = ctx;
+  smFilters(rows);
+  smCmp = smCmp.filter((id) => rows.some((s) => s.id === id));
+  const use = dash.data('config_usage');
+  const U = use.status === 'ok' ? use.data : [];
+  const seatsTo = (s, codes) => d3.sum(U.filter((r) => r.config_id === s.id && (!codes || codes.includes(r.ph_code))), (r) => r.weekly_seats || 0);
+  const list = rows
+    .filter((s) => smDest === 'ALL' || U.some((r) => r.config_id === s.id && r.ph_code === smDest))
+    .filter((s) => smAir === 'ALL' || s.airline === smAir)
+    .filter((s) => smSize === 'ALL' || s.size === smSize)
+    .sort((a, b) => (seatsTo(b, PROJECT) - seatsTo(a, PROJECT)) || (seatsTo(b) - seatsTo(a)) || (Number(b.total) - Number(a.total)));
+  const cnt = document.getElementById('sm-count');
+  if (cnt) cnt.textContent = `${list.length}개 기종${smDest !== 'ALL' ? ` · ${SM_DEST.find(([v]) => v === smDest)[1]}행 투입 기종` : ''}`;
+  box.replaceChildren();
+  if (!list.length) { const e = document.createElement('div'); e.className = 'ab-fail'; e.textContent = '조건에 맞는 기종이 없습니다. 필터를 바꿔 보세요.'; box.append(e); }
+  list.forEach((s) => buildSeatCard(s, box, ctx, 'seatmap-', true, { compare: true }));
+  drawSmCompare(rows, ctx);
+}
+document.getElementById('sm-cmp-clear')?.addEventListener('click', () => { smCmp = []; drawSeatMaps(); });
+
 function goSeatLink(tab, targetId) {
   show(tab, true);
   requestAnimationFrame(() => {
@@ -1332,10 +1813,7 @@ function drawSeatOne() {
   if (!s) { wrap.hidden = true; box.replaceChildren(); return; }
   wrap.hidden = false; tip.hidden = true;
   document.getElementById('seat-one-title').textContent = `좌석 지도 · ${s.airline} ${s.aircraft}`;
-  const lg = document.getElementById('seat-one-legend');
-  lg.replaceChildren(...[['일등석', dash.colors[3]], ['비즈니스·프레스티지', dash.colors[0]], ['이코노미', dash.colors[2]]].map(([n, c]) => {
-    const e = document.createElement('span'); const sw = document.createElement('span'); sw.className = 'ab-sw'; sw.style.background = c; e.append(sw, document.createTextNode(n)); return e;
-  }));
+  seatLegend(document.getElementById('seat-one-legend'), true);
   box.replaceChildren();
   buildSeatCard(s, box, { wrap: chart, box, tip, rows: d.data }, 'seatone-', false);
 }
