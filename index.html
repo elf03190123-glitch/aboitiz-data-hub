@@ -1,0 +1,1439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aboitiz 세부·보홀 데이터 허브</title>
+<meta name="description" content="세부 막탄·보홀 팡라오 공항 한국 시장 진단용 항공 공급·스케줄·좌석 데이터 허브">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/tokens.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>window.DASH_SOURCES = ["flights", "glossary", "schedule_timeline", "schedule_week", "seat_configs", "week_meta", "winter_planned"];</script>
+<script src="assets/dash-shim.js"></script>
+</head>
+<body>
+<div id="dash-root">
+<style>
+#dash-root .ab { font-family: var(--font-anthropic-sans); color: var(--color-fg); max-width: 72rem; margin-inline: auto; }
+.ab-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-xs); }
+.ab-lead { color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: 0; line-height: 1.5; }
+.ab-lead .ab-strong, .ab .ab-strong { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.ab-tabs { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); margin: var(--cds-gap-lg) 0 var(--cds-gap-md); border-bottom: 1px solid var(--color-border-line); }
+.ab-tab { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: var(--cds-pad-sm) var(--cds-pad-md); font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg-muted); cursor: pointer; }
+.ab-tab[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.ab-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.ab-card h3 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.ab-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 var(--cds-gap-md); line-height: 1.5; }
+.ab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-md); }
+.ab-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-md); }
+.ab-k-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; gap: var(--cds-gap-xs); align-items: center; flex-wrap: wrap; }
+.ab-num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: var(--cds-gap-xs) 0; min-height: 1.2em; }
+.ab-k-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.ab-k-warn { font-size: var(--cds-font-size-caption); color: var(--color-warn); margin-top: var(--cds-gap-xs); }
+.ab-tag { font-size: var(--cds-font-size-caption); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 0 var(--cds-pad-xs); color: var(--color-fg); }
+.ab-proj { border-color: var(--color-fg-muted); }
+.ab-chart { position: relative; min-height: 12rem; }
+.ab-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+.ab-tip .ab-tip-h { color: var(--cds-text-secondary); }
+.ab-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-sm); }
+.ab-sw { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
+.ab-fail { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: inherit; height: 100%; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ab-dot { width: .375rem; height: .375rem; border-radius: 50%; background: var(--color-bad); }
+.ab-tools { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-bottom: var(--cds-gap-sm); }
+.ab-chip { font: inherit; font-size: var(--cds-font-size-caption); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); border-radius: 999px; padding: var(--cds-pad-xs) var(--cds-pad-sm); cursor: pointer; }
+.ab-chip[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.ab-search { font: inherit; font-size: var(--cds-font-size-caption); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); min-width: 10rem; flex: 1 1 10rem; max-width: 18rem; }
+.ab-tablebox { max-height: 32rem; overflow: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.ab-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.ab-table th { position: sticky; top: 0; background: var(--color-panel); text-align: left; font-weight: var(--cds-font-weight-medium); padding: 0; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.ab-table th button { font: inherit; background: none; border: 0; color: var(--color-fg); padding: var(--cds-pad-sm); cursor: pointer; width: 100%; text-align: left; }
+.ab-table td { padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.ab-table tr.ab-row-proj td:first-child { font-weight: var(--cds-font-weight-medium); }
+.ab-table td.ab-warn { color: var(--color-warn); min-width: 12rem; }
+.ab-table td.ab-nowrap { white-space: nowrap; }
+.ab-list { list-style: none; margin: 0; padding: 0; }
+.ab-list li { display: flex; gap: var(--cds-gap-sm); align-items: flex-start; justify-content: space-between; padding: var(--cds-pad-sm) 0; border-bottom: 1px solid var(--color-border-line); font-size: var(--cds-font-size-body); }
+.ab-list li:last-child { border-bottom: 0; }
+.ab-list .ab-meta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ab-pill { font-size: var(--cds-font-size-caption); border-radius: 999px; padding: 0 var(--cds-pad-sm); white-space: nowrap; border: 1px solid var(--color-border-line); color: var(--color-fg-muted); }
+.ab-pill.ab-done { color: var(--color-ok); border-color: currentColor; }
+.ab-go { font: inherit; font-size: var(--cds-font-size-caption); background: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); color: var(--color-fg); padding: 0 var(--cds-pad-sm); cursor: pointer; white-space: nowrap; }
+.ab-steps { margin: 0; padding-left: 1.2rem; font-size: var(--cds-font-size-body); line-height: 1.7; }
+.ab-issues li { font-size: var(--cds-font-size-caption); display: block; }
+.ab-issues .ab-strong { margin-right: var(--cds-gap-xs); }
+.ab-tick { font-size: var(--cds-font-size-caption); fill: var(--color-fg-muted); }
+.ab-tick-strong { font-size: var(--cds-font-size-caption); fill: var(--color-fg); font-weight: 600; }
+[data-dash-source-state=empty] { color: transparent; }
+[data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
+.ab-timeline-row { display: flex; align-items: center; gap: var(--cds-gap-sm); height: 28px; border-bottom: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); }
+.ab-timeline-row:last-child { border-bottom: 0; }
+.ab-timeline-label { min-width: 10rem; font-weight: var(--cds-font-weight-medium); flex-shrink: 0; }
+.ab-timeline-bar { position: relative; flex: 1; height: 16px; background: var(--color-border-line); border-radius: 2px; }
+.ab-timeline-seg { position: absolute; height: 100%; border-radius: 2px; top: 0; }
+.ab-timeline-seg-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; color: var(--color-bg); font-weight: 600; white-space: nowrap; pointer-events: none; }
+.ab-timeline-axis { display: flex; margin-top: var(--cds-gap-xs); font-size: 10px; color: var(--color-fg-muted); }
+.ab-timeline-axis span { flex: 1; text-align: center; }
+.ab-seat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: var(--cds-gap-md); }
+.ab-seat-card { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); background: var(--color-bg); min-width: 0; }
+.ab-seat-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+.ab-seat-name { font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-body); }
+.ab-seat-code { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-left: var(--cds-gap-xs); }
+.ab-seat-total { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); font-variant-numeric: tabular-nums; }
+.ab-seat-cls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 var(--cds-gap-sm); font-variant-numeric: tabular-nums; }
+.ab-seat-cls b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.ab-seat-svg { width: 100%; }
+.ab-seat-foot { display: flex; justify-content: space-between; gap: var(--cds-gap-sm); flex-wrap: wrap; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-xs); }
+.ab-seat-foot a { color: var(--color-fg-muted); }
+.ab-table td.ab-zero { color: var(--color-fg-muted); }
+.ab-table td.ab-num-c { text-align: right; }
+.ab-table td a { color: var(--color-fg-muted); }
+.ab-mx-wrap { overflow-x: auto; }
+.ab-mx { border-collapse: separate; border-spacing: 4px; width: 100%; font-variant-numeric: tabular-nums; }
+.ab-mx th { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); text-align: center; padding: 0 var(--cds-pad-xs) var(--cds-pad-xs); white-space: nowrap; }
+.ab-mx th.ab-mx-l { text-align: left; }
+.ab-mx th.ab-mx-toth { text-align: left; min-width: 9rem; }
+.ab-mx td { padding: 0; height: 3rem; }
+.ab-mx-name { padding: 0 var(--cds-pad-sm) !important; border-left: 3px solid transparent; white-space: nowrap; }
+.ab-mx-name .ab-mx-n { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.ab-mx-name .ab-mx-c { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-left: var(--cds-gap-xs); }
+.ab-mx-name .ab-tag { margin-left: var(--cds-gap-xs); }
+.ab-mx tr.ab-mx-proj .ab-mx-name { border-left-color: var(--color-fg); }
+.ab-mx-cell { text-align: center; border-radius: var(--cds-radius); font-size: var(--cds-font-size-body); min-width: 3.5rem; }
+.ab-mx-cell.ab-mx-zero { color: var(--color-fg-muted); background: none; border: 1px dashed var(--color-border-line); }
+.ab-mx-tot { position: relative; padding: 0 var(--cds-pad-sm) !important; }
+.ab-mx-bar { position: absolute; left: var(--cds-pad-sm); top: 50%; height: 1.4rem; transform: translateY(-50%); border-radius: 3px; opacity: .9; }
+.ab-mx-tv { position: relative; font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); }
+.ab-mx-sub { display: block; position: relative; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ab-mx-air { text-align: center; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+.ab-foot { background: transparent; border-style: dashed; }
+.ab-foot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--cds-gap-lg); }
+.ab-foot .ab-list li { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ab-pill.ab-plan { color: var(--color-warn); border-color: currentColor; font-weight: 400; vertical-align: 2px; margin-left: var(--cds-gap-xs); }
+.ab-st { display: inline-block; font-size: var(--cds-font-size-caption); border-radius: 999px; padding: 0 var(--cds-pad-sm); border: 1px dashed currentColor; white-space: nowrap; }
+.ab-st-plan { color: var(--color-ok); }
+.ab-st-push { color: var(--color-warn); }
+.ab-fn { font: inherit; font-size: 11px; line-height: 1; min-width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); cursor: help; font-variant-numeric: tabular-nums; }
+.ab-fn:hover, .ab-fn:focus-visible { border-color: var(--color-fg); }
+.ab-tip.ab-tip-wrap { white-space: normal; max-width: 22rem; line-height: 1.45; }
+.ab-tip-wrap .ab-tip-src { margin-top: var(--cds-gap-xs); }
+.ab-tip-wrap .ab-tip-src b { font-weight: var(--cds-font-weight-medium); }
+.ab-fn-list { margin: var(--cds-gap-sm) 0 0; padding-left: 1.4rem; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.6; }
+.ab-fn-list a { color: var(--color-fg-muted); }
+.ab-winter { min-height: 0; }
+.ab-filters { display: grid; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-md); }
+.ab-frow { display: flex; align-items: center; gap: var(--cds-gap-md); flex-wrap: wrap; }
+.ab-flabel { flex: 0 0 5.5rem; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ab-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--color-border-line); border-radius: 6px; overflow: hidden; background: var(--color-bg); }
+.ab-seg-b { font: inherit; font-size: var(--cds-font-size-caption); background: none; border: 0; border-right: 1px solid var(--color-border-line); color: var(--color-fg-muted); padding: var(--cds-pad-xs) var(--cds-pad-md); cursor: pointer; min-height: 2rem; }
+.ab-seg-b:last-child { border-right: 0; }
+.ab-seg-b:hover { color: var(--color-fg); background: var(--color-panel); }
+.ab-seg-b[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); font-weight: var(--cds-font-weight-medium); }
+.ab-filters .ab-search { max-width: 20rem; }
+#table-detail th { background: color-mix(in srgb, var(--color-fg) 7%, var(--color-panel)); border-bottom: 1px solid color-mix(in srgb, var(--color-fg) 25%, transparent); }
+#table-detail th button { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+#table-detail tfoot td { position: sticky; bottom: 0; background: color-mix(in srgb, var(--color-fg) 7%, var(--color-panel)); border-top: 1px solid color-mix(in srgb, var(--color-fg) 25%, transparent); border-bottom: 0; font-weight: var(--cds-font-weight-medium); padding: var(--cds-pad-sm); white-space: nowrap; }
+#table-detail tfoot .ab-foot-n { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-body); }
+#table-detail tfoot .ab-foot-m { color: var(--color-fg-muted); font-weight: 400; font-size: var(--cds-font-size-caption); }
+.ab-upd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-md); margin-top: var(--cds-gap-md); }
+.ab-upd-btn { font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); background: var(--color-fg); color: var(--color-bg); border: 1px solid var(--color-fg); border-radius: 6px; padding: var(--cds-pad-xs) var(--cds-pad-md); min-height: 2rem; cursor: pointer; }
+.ab-upd-btn:disabled { opacity: .5; cursor: default; }
+.ab-upd-meta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ab-upd-meta b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.ab-upd-confirm { flex-basis: 100%; border: 1px solid var(--color-warn); border-radius: 8px; padding: var(--cds-pad-md); background: color-mix(in srgb, var(--color-warn) 8%, var(--color-bg)); }
+.ab-upd-confirm p { margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-body); line-height: 1.5; }
+.ab-upd-actions { display: flex; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+.ab-upd-cancel { font: inherit; font-size: var(--cds-font-size-caption); background: var(--color-bg); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 6px; padding: var(--cds-pad-xs) var(--cds-pad-md); min-height: 2rem; cursor: pointer; }
+.ab-upd-status { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); flex-basis: 100%; }
+.ab-upd-status.ok { color: var(--color-ok); }
+.ab-upd-status.bad { color: var(--color-bad); }
+.ab-xlink { font: inherit; background: none; border: 0; padding: 0; color: var(--color-fg); cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-fg) 35%, transparent); text-underline-offset: 3px; white-space: nowrap; }
+.ab-xlink:hover, .ab-xlink:focus-visible { text-decoration-color: currentColor; }
+.ab-xlink-map::after { content: " ▾"; color: var(--color-fg-muted); font-size: .85em; }
+.ab-xlink-tbl { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ab-xlink-tbl::before { content: "↖ "; }
+@keyframes abFlash { 0%, 60% { background: color-mix(in srgb, var(--color-warn) 22%, transparent); box-shadow: 0 0 0 2px var(--color-warn); } 100% { background: transparent; box-shadow: 0 0 0 0 transparent; } }
+.ab-flash, tr.ab-flash td { animation: abFlash 2.2s ease-out; }
+.ab-cargo { margin-top: var(--cds-gap-sm); padding: var(--cds-pad-sm) var(--cds-pad-md); border-left: 3px solid var(--color-border-line); background: color-mix(in srgb, var(--color-fg) 4%, transparent); border-radius: 0 6px 6px 0; font-size: var(--cds-font-size-caption); }
+.ab-cargo-h { font-weight: var(--cds-font-weight-medium); margin-bottom: var(--cds-gap-xs); }
+.ab-cargo dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--cds-gap-md); margin: 0; }
+.ab-cargo dt { color: var(--color-fg-muted); }
+.ab-cargo dd { margin: 0; }
+.ab-cargo-s { color: var(--color-fg-muted); margin-top: var(--cds-gap-xs); font-size: 11px; }
+.ab-seat-one-head { display: flex; justify-content: space-between; align-items: center; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
+.ab-seat-one { min-height: 0; }
+.ab-table tr.ab-row-sel td { background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+.ab-xlink-map[aria-pressed="true"] { font-weight: var(--cds-font-weight-medium); }
+</style>
+
+<div class="ab">
+  <header>
+    <h1 class="ab-title" id="hub-title">Aboitiz 세부·보홀 프로젝트 데이터 허브</h1>
+    <p class="ab-lead">세부 막탄·보홀 팡라오 공항 한국 시장 제안을 위한 데이터를 한곳에 모아, 누구나 읽기 쉬운 형태로 보고 골라서 문서화할 수 있게 정리합니다.</p>
+    <div class="ab-upd">
+      <span class="ab-upd-meta">현재 주간 스케줄: <b><span data-source="week_meta" data-field="label" data-row="0">—</span></b> · <span data-source="week_meta" data-field="queried" data-row="0">—</span> 조회</span>
+    </div>
+  </header>
+
+  <nav class="ab-tabs" role="tablist">
+    <button class="ab-tab" role="tab" data-tab="overview" id="tab-overview">개요</button>
+    <button class="ab-tab" role="tab" data-tab="week" id="tab-week">주간 운항 스케줄</button>
+    <button class="ab-tab" role="tab" data-tab="detail" id="tab-detail">항공편 상세</button>
+    <button class="ab-tab" role="tab" data-tab="supply" id="tab-supply">항공 공급 (원문)</button>
+    <button class="ab-tab" role="tab" data-tab="seats" id="tab-seats">기종별 좌석</button>
+    <button class="ab-tab" role="tab" data-tab="seatmap" id="tab-seatmap">좌석 지도</button>
+    <button class="ab-tab" role="tab" data-tab="glossary" id="tab-glossary">코드 사전</button>
+  </nav>
+
+  <!-- 개요 -->
+  <section class="ab-page" id="overview">
+    <div class="ab-kpis" id="overview-kpis">
+      <div class="ab-card ab-proj">
+        <div class="ab-k-label">세부·보홀 주간 직항 <span class="ab-tag">프로젝트 대상</span></div>
+        <div class="ab-num dash-skeleton" data-source="headline" data-field="project_weekly" data-row="0">—</div>
+        <div class="ab-k-sub">인천·부산 출발 합계, 회/주</div>
+      </div>
+      <div class="ab-card">
+        <div class="ab-k-label">필리핀 전체 주간 직항</div>
+        <div class="ab-num dash-skeleton" data-source="headline" data-field="all_weekly" data-row="0">—</div>
+        <div class="ab-k-sub">세부·보홀·마닐라·클라크·칼리보, 회/주</div>
+      </div>
+    </div>
+    <div class="ab-grid">
+      <div class="ab-card" id="data-catalog">
+        <h3>데이터 목록</h3>
+        <p class="ab-note">프로젝트 진단에 필요한 데이터입니다. 자료가 들어오는 대로 각 항목을 이 허브에 탭으로 추가합니다.</p>
+        <ul class="ab-list">
+          <li><div>주간 운항 스케줄 — 한국↔필리핀 양방향<div class="ab-meta">공항 공식 자료 · <span data-source="week_meta" data-field="label" data-row="0">—</span> 실제 운항 · <span data-source="week_meta" data-field="queried" data-row="0">—</span> 조회</div></div><span><span class="ab-pill ab-done">정리 완료</span> <button class="ab-go" data-go="week">보기</button></span></li>
+          <li><div>항공편 상세 — 공항 공식 스케줄 + 원문 기종·좌석 통합 (양방향)<div class="ab-meta">편명 기준 결합 · 주간 공급석 포함</div></div><span><span class="ab-pill ab-done">정리 완료</span> <button class="ab-go" data-go="detail">보기</button></span></li>
+          <li><div>항공 공급 (원문) — 한국 출발 필리핀 직항 스케줄<div class="ab-meta">2026-10-15 제공 원문 · 하계 스케줄(~10/24)</div></div><span><span class="ab-pill ab-done">정리 완료</span> <button class="ab-go" data-go="supply">보기</button></span></li>
+          <li><div>공항별 한국인 입국 추이<div class="ab-meta">세부 막탄 vs 보홀 팡라오, 2024~2026 월별</div></div><span class="ab-pill">자료 대기</span></li>
+          <li><div>체류 패턴 · 오픈조 공급<div class="ab-meta">세부 단독 / 보홀 단독 / 세부 IN·보홀 OUT</div></div><span class="ab-pill">자료 대기</span></li>
+          <li><div>이탈 고객군 · 경쟁지 이동<div class="ab-meta">연령·여행 유형·예산대, 필리핀 내/동남아/일본</div></div><span class="ab-pill">자료 대기</span></li>
+          <li><div>여행사 Top 15 세부·보홀 상품<div class="ab-meta">상품 포트폴리오 변화</div></div><span class="ab-pill">자료 대기</span></li>
+          <li><div>OTA 상품 노출 현황<div class="ab-meta">네이버·카카오 등</div></div><span class="ab-pill">자료 대기</span></li>
+          <li><div>신규 리조트·호텔 개발<div class="ab-meta">세부·보홀</div></div><span class="ab-pill">자료 대기</span></li>
+        </ul>
+      </div>
+      <div class="ab-card" id="how-to-use">
+        <h3>활용 방법</h3>
+        <p class="ab-note">세부 막탄·보홀 팡라오 공항 한국 시장 진단에 쓰는 데이터를 한곳에 모은 페이지입니다.</p>
+        <ol class="ab-steps">
+          <li><span class="ab-strong">보기</span> — 위 탭에서 차트·표를 확인합니다. 숫자 위에 마우스를 올리면 세부 내용이 보입니다.</li>
+          <li><span class="ab-strong">공유</span> — 탭을 연 상태의 주소(예: <code>#week</code>)를 그대로 보내면 그 탭이 열립니다.</li>
+          <li><span class="ab-strong">내려받기</span> — 아래에서 원 데이터를 CSV(엑셀) 또는 JSON으로 받을 수 있습니다.</li>
+        </ol>
+        <ul class="ab-dl">
+          <li><span title="제공받은 한국 출발 필리핀 직항 스케줄(2026-10-15 확인, 예약시스템 원문)을 일반 용어로 풀어 정리한 표. 대부분 10/24까지의 하계 스케줄이며, 항공사·기종 이름은 Claude가 코드를 풀어 적은 것.">필리핀 직항 스케줄 <span class="ab-dl-m">· 26행 · 2026-10-16</span></span><span><a href="data/flights.csv" download>CSV</a><a href="data/flights.json">JSON</a></span></li>
+          <li><span title="스케줄 원문에 쓰인 항공사·공항·기종 코드와 표기 규칙의 뜻. Claude가 일반 항공 코드 기준으로 작성한 참고표.">항공 스케줄 코드 사전 <span class="ab-dl-m">· 29행 · 2026-10-16</span></span><span><a href="data/glossary.csv" download>CSV</a><a href="data/glossary.json">JSON</a></span></li>
+          <li><span title="각 항공편의 정확한 출발·도착 시각(한국 시각 기준, 자정 넘어는 +24시로 표시). 운항 시간대 시각화용.">운항 구간 타임라인 <span class="ab-dl-m">· 23행 · 2026-10-16</span></span><span><a href="data/schedule_timeline.csv" download>CSV</a><a href="data/schedule_timeline.json">JSON</a></span></li>
+          <li><span title="인천국제공항공사 여객 출·도착 시간표(인천)와 한국공항공사 국제선 운항스케줄(부산·청주)에서 필리핀 5개 공항(마닐라·세부·보홀·클라크·칼리보) 노선만 골라 2026-10-16~10-22 실제 운항으로 정리한 양방향 표. 2026-10-16 조회, 공동운항은 실제 운항편 하나로 셈.">한국↔필리핀 주간 운항(공항 공식) <span class="ab-dl-m">· 54행 · 2026-10-16</span></span><span><a href="data/schedule_week.csv" download>CSV</a><a href="data/schedule_week.json">JSON</a></span></li>
+          <li><span title="필리핀 직항 스케줄에 나오는 항공사·기종별 클래스 좌석 수와 좌석 배치, 화물칸(벨리) 용적·컨테이너·적재 가능 무게 메모. 항공사 공개 자료·Airbus/Boeing 제원·좌석 배치도 사이트·Aircraft Commerce(2014) 추정을 바탕으로 Claude가 정리.">기종별 좌석 구성 <span class="ab-dl-m">· 11행 · 2026-10-17</span></span><span><a href="data/seat_configs.csv" download>CSV</a><a href="data/seat_configs.json">JSON</a></span></li>
+          <li><span title="주간 운항 스케줄의 조회 기간(7일)·조회일·포함된 한국 공항·시즌 안내. 업데이트 때 schedule_week와 함께 교체됩니다.">주간 스케줄 조회 기간 <span class="ab-dl-m">· 1행 · 2026-10-16</span></span><span><a href="data/week_meta.csv" download>CSV</a><a href="data/week_meta.json">JSON</a></span></li>
+          <li><span title="공항 공식 동계 스케줄 공개 전, 뉴스로 확인된 지방 출발 필리핀 노선(예정·추진 중)과 근거 기사. 2026-10-16 기준 Claude 정리.">동계 지방발 필리핀편(예정) <span class="ab-dl-m">· 2행 · 2026-10-16</span></span><span><a href="data/winter_planned.csv" download>CSV</a><a href="data/winter_planned.json">JSON</a></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 항공 공급 -->
+  <section class="ab-page" id="supply" hidden>
+    <p class="ab-lead" id="supply-takeaway" style="margin-bottom: var(--cds-gap-md);">
+      세부·보홀 직항은 주 <span class="ab-strong" data-source="headline" data-field="project_weekly" data-row="0">—</span>회,
+      그중 <span class="ab-strong" data-source="headline" data-field="night_pct" data-row="0">—</span>%가 저녁 8시 이후 출발합니다
+      (가장 이른 편 <span class="ab-strong" data-source="headline" data-field="earliest_dep" data-row="0">—</span>). 현지 도착은 대부분 자정 전후입니다.
+    </p>
+
+    <div class="ab-kpis" id="kpi-dest">
+      <div class="ab-card ab-proj" id="kpi-ceb">
+        <div class="ab-k-label">세부 <span class="ab-tag">프로젝트 대상</span></div>
+        <div class="ab-num dash-skeleton" data-source="by_dest" data-field="total" data-where="dest_code=CEB">—</div>
+        <div class="ab-k-sub">회/주 · 인천 <span data-source="by_dest" data-field="icn" data-where="dest_code=CEB">—</span> · 부산 <span data-source="by_dest" data-field="pus" data-where="dest_code=CEB">—</span></div>
+        <div class="ab-k-sub">운항 항공사 <span data-source="by_dest" data-field="airlines" data-where="dest_code=CEB">—</span>곳</div>
+        <div class="ab-k-warn">요일 미확인 <span data-source="by_dest" data-field="unconfirmed" data-where="dest_code=CEB">—</span>편</div>
+      </div>
+      <div class="ab-card ab-proj" id="kpi-tag">
+        <div class="ab-k-label">보홀 <span class="ab-tag">프로젝트 대상</span></div>
+        <div class="ab-num dash-skeleton" data-source="by_dest" data-field="total" data-where="dest_code=TAG">—</div>
+        <div class="ab-k-sub">회/주 · 인천 <span data-source="by_dest" data-field="icn" data-where="dest_code=TAG">—</span> · 부산 <span data-source="by_dest" data-field="pus" data-where="dest_code=TAG">—</span></div>
+        <div class="ab-k-sub">운항 항공사 <span data-source="by_dest" data-field="airlines" data-where="dest_code=TAG">—</span>곳</div>
+        <div class="ab-k-warn">요일 미확인 <span data-source="by_dest" data-field="unconfirmed" data-where="dest_code=TAG">—</span>편</div>
+      </div>
+      <div class="ab-card" id="kpi-mnl">
+        <div class="ab-k-label">마닐라</div>
+        <div class="ab-num dash-skeleton" data-source="by_dest" data-field="total" data-where="dest_code=MNL">—</div>
+        <div class="ab-k-sub">회/주 · 인천 <span data-source="by_dest" data-field="icn" data-where="dest_code=MNL">—</span> · 부산 <span data-source="by_dest" data-field="pus" data-where="dest_code=MNL">—</span></div>
+        <div class="ab-k-sub">운항 항공사 <span data-source="by_dest" data-field="airlines" data-where="dest_code=MNL">—</span>곳</div>
+        <div class="ab-k-warn">요일 미확인 <span data-source="by_dest" data-field="unconfirmed" data-where="dest_code=MNL">—</span>편</div>
+      </div>
+      <div class="ab-card" id="kpi-crk">
+        <div class="ab-k-label">클라크</div>
+        <div class="ab-num dash-skeleton" data-source="by_dest" data-field="total" data-where="dest_code=CRK">—</div>
+        <div class="ab-k-sub">회/주 · 인천 <span data-source="by_dest" data-field="icn" data-where="dest_code=CRK">—</span> · 부산 <span data-source="by_dest" data-field="pus" data-where="dest_code=CRK">—</span></div>
+        <div class="ab-k-sub">운항 항공사 <span data-source="by_dest" data-field="airlines" data-where="dest_code=CRK">—</span>곳</div>
+        <div class="ab-k-warn">요일 미확인 <span data-source="by_dest" data-field="unconfirmed" data-where="dest_code=CRK">—</span>편</div>
+      </div>
+      <div class="ab-card" id="kpi-klo">
+        <div class="ab-k-label">칼리보(보라카이)</div>
+        <div class="ab-num dash-skeleton" data-source="by_dest" data-field="total" data-where="dest_code=KLO">—</div>
+        <div class="ab-k-sub">회/주 · 인천 <span data-source="by_dest" data-field="icn" data-where="dest_code=KLO">—</span> · 부산 <span data-source="by_dest" data-field="pus" data-where="dest_code=KLO">—</span></div>
+        <div class="ab-k-sub">운항 항공사 <span data-source="by_dest" data-field="airlines" data-where="dest_code=KLO">—</span>곳</div>
+        <div class="ab-k-warn">요일 미확인 <span data-source="by_dest" data-field="unconfirmed" data-where="dest_code=KLO">—</span>편</div>
+      </div>
+    </div>
+
+    <div class="ab-grid">
+      <div class="ab-card" id="card-dest">
+        <h3>목적지별 주간 운항</h3>
+        <p class="ab-note">요일이 확인된 편만 합산. 끝의 "+N"은 요일 미확인 편 수.</p>
+        <div class="ab-legend"><span><span class="ab-sw" id="sw-icn"></span>인천 출발</span><span><span class="ab-sw" id="sw-pus"></span>부산 출발</span></div>
+        <div class="ab-chart" id="chart-dest" data-source="by_dest"><div class="ab-box"></div><div class="ab-tip" hidden></div></div>
+      </div>
+      <div class="ab-card" id="card-time">
+        <h3>출발 시각 분포 (한국 시각)</h3>
+        <p class="ab-note">점 하나 = 항공편 1개. 점 크기 = 주간 운항 횟수, 빈 점 = 요일 미확인. 음영은 밤 8시~새벽 6시.</p>
+        <div class="ab-chart" id="chart-time" data-source="flights"><div class="ab-box"></div><div class="ab-tip" hidden></div></div>
+      </div>
+    </div>
+
+    <div class="ab-card" id="card-schedule" style="margin-bottom: var(--cds-gap-md);">
+      <h3>출발→도착 운항 시간대</h3>
+      <p class="ab-note">각 항공편이 언제 떠나 언제 도착하는지 한눈에 봅니다. 현지 시각 기준이며, 자정 넘어 도착은 "+1"로 표시.</p>
+      <div id="timeline-container" data-source="schedule_timeline">
+        <div class="ab-timeline-row dash-skeleton" style="height: 100px; border: none;"></div>
+      </div>
+    </div>
+
+    <div class="ab-card" id="card-airline" style="margin-bottom: var(--cds-gap-md);">
+      <h3>항공사별 주간 운항</h3>
+      <p class="ab-note">세부·보홀 노선 비중이 큰 항공사가 프로젝트의 핵심 파트너 후보입니다.</p>
+      <div class="ab-legend"><span><span class="ab-sw" id="sw-proj"></span>세부·보홀</span><span><span class="ab-sw" id="sw-other"></span>기타 필리핀</span></div>
+      <div class="ab-chart" id="chart-airline" data-source="by_airline"><div class="ab-box"></div><div class="ab-tip" hidden></div></div>
+    </div>
+
+    <div class="ab-card" id="card-flights-moved" style="margin-bottom: var(--cds-gap-md);">
+      <p class="ab-note" style="margin:0;">항공편별 상세(기종·좌석·현지 도착 시각 포함)는 공항 공식 스케줄과 합쳐 '항공편 상세' 탭에 정리했습니다. <button class="ab-go" data-go="detail">항공편 상세 보기</button></p>
+    </div>
+    <div class="ab-card ab-foot" id="card-reading">
+      <div class="ab-foot-grid">
+        <div>
+          <h3>읽는 법 · 유의사항</h3>
+          <p class="ab-note">원문(항공사 예약시스템 형식)을 일반 용어로 바꿔 정리했습니다.</p>
+          <ul class="ab-list">
+            <li><div>시각은 모두 <span class="ab-strong">각 공항 현지 시각</span>입니다. 필리핀은 한국보다 1시간 늦어, 표기상 차이보다 실제 비행이 1시간 더 깁니다.</div></li>
+            <li><div><span class="ab-strong">기준일 2026-10-15</span>, 대부분 10/24까지 적용되는 하계 스케줄입니다. 10/25부터 동계 스케줄로 바뀌므로 업데이트가 필요합니다.</div></li>
+            <li><div>기종은 대형(좌석 많음)·중소형으로 구분해 공급 규모를 가늠할 수 있게 했습니다.</div></li>
+          </ul>
+        </div>
+        <div>
+          <h3>확인이 필요한 항목</h3>
+          <ul class="ab-list ab-issues" id="data-issues" data-source="flights"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 주간 운항 스케줄 (공항 공식) -->
+  <section class="ab-page" id="week" hidden>
+    <div class="ab-kpis" id="week-kpis">
+      <div class="ab-card">
+        <div class="ab-k-label">한국 → 필리핀</div>
+        <div class="ab-num dash-skeleton" data-source="week_headline" data-field="out_total" data-row="0">—</div>
+        <div class="ab-k-sub">주간 운항 횟수 · <span data-source="week_meta" data-field="label" data-row="0">—</span></div>
+      </div>
+      <div class="ab-card">
+        <div class="ab-k-label">필리핀 → 한국</div>
+        <div class="ab-num dash-skeleton" data-source="week_headline" data-field="in_total" data-row="0">—</div>
+        <div class="ab-k-sub">주간 운항 횟수 · <span data-source="week_meta" data-field="label" data-row="0">—</span></div>
+      </div>
+      <div class="ab-card ab-proj">
+        <div class="ab-k-label">세부·보홀 (한국 출발) <span class="ab-tag">프로젝트 대상</span></div>
+        <div class="ab-num dash-skeleton" data-source="week_headline" data-field="proj_out" data-row="0">—</div>
+        <div class="ab-k-sub">필리핀 전체의 <span data-source="week_headline" data-field="proj_share" data-row="0">—</span>% · 귀국편 <span data-source="week_headline" data-field="proj_in" data-row="0">—</span>회</div>
+      </div>
+      <div class="ab-card">
+        <div class="ab-k-label">운항 노선 · 항공사</div>
+        <div class="ab-num dash-skeleton" data-source="week_headline" data-field="routes" data-row="0">—</div>
+        <div class="ab-k-sub">한국–필리핀 공항 쌍 · 항공사 <span data-source="week_headline" data-field="airlines" data-row="0">—</span>곳</div>
+      </div>
+    </div>
+
+    <div class="ab-card" id="card-week-matrix" style="margin-bottom: var(--cds-gap-md);">
+      <h3>공항별 주간 운항</h3>
+      <p class="ab-note"><span data-source="week_meta" data-field="label" data-row="0">—</span> 실제 운항 기준 주간 횟수. 칸 색이 진할수록 운항이 많습니다. 방향을 바꿔 볼 수 있습니다.</p>
+      <div class="ab-tools"><span id="wkmx-dir"></span></div>
+      <div class="ab-mx-wrap">
+        <table class="ab-mx" id="table-week-matrix" data-source="week_by_ph" data-row-key="ph_code">
+          <thead><tr>
+            <th data-field="ph_airport" class="ab-mx-l">필리핀 공항</th>
+            <th id="mx-h-icn" data-field="out_icn">인천</th>
+            <th id="mx-h-pus" data-field="out_pus">부산</th>
+            <th id="mx-h-cjj" data-field="out_cjj">청주</th>
+            <th id="mx-h-tot" data-field="out_total" class="ab-mx-toth">합계 (주)</th>
+            <th data-field="airlines">항공사</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ab-card" id="card-winter" style="margin-bottom: var(--cds-gap-md);">
+      <h3>동계(10/25~) 지방 출발 필리핀편 <span class="ab-pill ab-plan">예정 · 추진 중</span></h3>
+      <p class="ab-note">공항 공식 동계 스케줄이 아직 올라오지 않아(10/16 확인) 위 표에는 넣지 않았습니다. 뉴스로 확인된 노선만 따로 모았고, 공식 스케줄이 나오면 확인 후 반영합니다. 각주 번호에 마우스를 올리면 근거 기사가 보입니다.</p>
+      <div class="ab-chart ab-winter" id="chart-winter" data-source="winter_planned">
+        <div class="ab-tablebox" style="max-height: none;">
+          <table class="ab-table" id="table-winter" data-source="winter_planned" data-row-key="id">
+            <thead><tr>
+              <th data-field="status"><button>상태</button></th>
+              <th data-field="fn"><button>근거</button></th>
+              <th data-field="kr_airport"><button>출발</button></th>
+              <th data-field="ph_airport"><button>도착</button></th>
+              <th data-field="airline"><button>항공사</button></th>
+              <th data-field="kind"><button>구분</button></th>
+              <th data-field="period"><button>운항 기간</button></th>
+              <th data-field="days"><button>요일</button></th>
+              <th data-field="weekly"><button>주간</button></th>
+              <th data-field="out_time"><button>가는 편</button></th>
+              <th data-field="in_time"><button>오는 편</button></th>
+              <th data-field="note"><button>비고</button></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <ol class="ab-fn-list" id="winter-fn"></ol>
+        <div class="ab-tip ab-tip-wrap" hidden></div>
+      </div>
+    </div>
+
+    <div class="ab-card" id="card-week-day" style="margin-bottom: var(--cds-gap-md);">
+      <h3>요일별 운항 (<span data-source="week_meta" data-field="label" data-row="0">—</span>)</h3>
+      <p class="ab-note">날짜별 운항 편수. 세부·보홀과 기타 필리핀 공항을 나눠 쌓았습니다.</p>
+      <div class="ab-tools" id="wkday-dir"></div>
+      <div class="ab-legend"><span><span class="ab-sw" id="sw-wk-ceb"></span>세부</span><span><span class="ab-sw" id="sw-wk-tag"></span>보홀</span><span><span class="ab-sw" id="sw-wk-oth"></span>기타 필리핀</span></div>
+      <div class="ab-chart" id="chart-week-day" data-source="week_by_day"><div class="ab-box"></div><div class="ab-tip" hidden></div></div>
+    </div>
+
+    <div class="ab-card" id="card-week-moved" style="margin-bottom: var(--cds-gap-md);">
+      <p class="ab-note" style="margin:0;">편별 목록은 원문의 기종·좌석 정보와 합쳐 '항공편 상세' 탭에 정리했습니다. <button class="ab-go" data-go="detail">항공편 상세 보기</button></p>
+    </div>
+    <div class="ab-card ab-foot" id="card-week-reading">
+      <div class="ab-foot-grid">
+        <div>
+          <h3>읽는 법 · 출처</h3>
+          <ul class="ab-list">
+            <li><div>시각은 <span class="ab-strong">한국 공항 기준</span>입니다. 한국→필리핀은 한국 출발 시각, 필리핀→한국은 한국 도착 시각이며, 필리핀 현지 출·도착 시각은 공항 자료에 없습니다.</div></li>
+            <li><div>인천은 <span class="ab-strong">인천국제공항공사 여객 출·도착 시간표</span>(날짜별 실제 운항), 지방공항(김해·청주 등)은 <span class="ab-strong">한국공항공사 국제선 운항스케줄</span>(요일·적용 기간)으로 <span data-source="week_meta" data-field="label" data-row="0">—</span>을 펼쳐 셌습니다. <span data-source="week_meta" data-field="queried" data-row="0">—</span> 조회.</div></li>
+            <li><div>공동운항(코드셰어)은 실제 운항편 하나로 세고, 판매 편명은 '공동운항' 열에 적었습니다.</div></li>
+            <li><div><span data-source="week_meta" data-field="season_note" data-row="0">—</span></div></li>
+          </ul>
+        </div>
+        <div>
+          <h3>기존 원문(10/15 제공)과 다른 점</h3>
+          <ul class="ab-list ab-issues" id="week-diff" data-source="week_vs_original"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 항공편 상세 (통합) -->
+  <section class="ab-page" id="detail" hidden>
+    <p class="ab-lead">공항 공식 시간표(<span data-source="week_meta" data-field="label" data-row="0">—</span>)를 기준으로, 원문(10/15 제공)의 기종·필리핀 현지 도착 시각·비행시간과 '기종별 좌석'의 좌석 수를 편명으로 합친 목록입니다.</p>
+    <div class="ab-kpis" style="margin-top: var(--cds-gap-md);">
+      <div class="ab-card"><div class="ab-k-label">한국→필리핀 주간 운항</div>
+        <div class="ab-num dash-skeleton" data-source="detail_headline" data-field="out_weekly" data-row="0">—</div>
+        <div class="ab-k-sub">필리핀→한국 <span data-source="detail_headline" data-field="in_weekly" data-row="0">—</span>회</div></div>
+      <div class="ab-card"><div class="ab-k-label">한국→필리핀 주간 공급석</div>
+        <div class="ab-num dash-skeleton" data-source="detail_headline" data-field="out_seats" data-row="0">—</div>
+        <div class="ab-k-sub">기종 확인 편 기준 · 세부·보홀 <span data-source="detail_headline" data-field="proj_seats" data-row="0">—</span>석</div></div>
+      <div class="ab-card"><div class="ab-k-label">기종 미확인 (한국→필리핀)</div>
+        <div class="ab-num dash-skeleton" data-source="detail_headline" data-field="out_unknown" data-row="0">—</div>
+        <div class="ab-k-sub">편명 수 · 주간 공급석에서 빠짐</div></div>
+    </div>
+    <div class="ab-card" id="card-detail">
+      <h3>항공편 상세</h3>
+      <p class="ab-note">방향·한국 공항·필리핀 공항으로 거르거나 검색할 수 있고, 열 제목을 누르면 정렬됩니다. 한국 시각은 공항 공식 자료, 현지 도착·비행시간·기종은 원문 기준입니다. 귀국편 기종은 같은 노선의 짝편 기종을 따랐습니다(한국·세부퍼시픽 항공사는 편명−1, 필리핀항공은 편명+1 우선).</p>
+      <div class="ab-filters">
+        <div class="ab-frow"><span class="ab-flabel">방향</span><span id="dt-chip-dir" role="group" aria-label="방향"></span></div>
+        <div class="ab-frow" id="frow-kr"><span class="ab-flabel">한국 공항</span><span id="dt-chip-kr" role="group" aria-label="한국 공항"></span></div>
+        <div class="ab-frow" id="frow-ph"><span class="ab-flabel">필리핀 공항</span><span id="dt-chip-ph" role="group" aria-label="필리핀 공항"></span></div>
+        <div class="ab-frow"><span class="ab-flabel">검색</span><input class="ab-search" id="dt-search" type="search" placeholder="항공사·편명·기종 검색" aria-label="항공편 검색"></div>
+      </div>
+      <div class="ab-tablebox">
+        <table class="ab-table" id="table-detail" data-source="flight_detail" data-row-key="id">
+          <thead><tr>
+            <th data-field="kr_airport"><button data-dsort="kr_airport">한국 공항</button></th>
+            <th data-field="ph_airport"><button data-dsort="ph_airport">필리핀 공항</button></th>
+            <th data-field="airline"><button data-dsort="airline">항공사</button></th>
+            <th data-field="flight"><button data-dsort="flight">편명</button></th>
+            <th data-field="codeshare"><button data-dsort="codeshare">공동운항</button></th>
+            <th data-field="days"><button data-dsort="days">운항 요일</button></th>
+            <th data-field="weekly"><button data-dsort="weekly">주간</button></th>
+            <th data-field="kr_time"><button data-dsort="kr_time">한국 시각</button></th>
+            <th data-field="time_basis"><button data-dsort="time_basis">시각 기준</button></th>
+            <th data-field="ph_arr"><button data-dsort="ph_arr">필리핀 도착(현지)</button></th>
+            <th data-field="duration"><button data-dsort="duration">비행시간</button></th>
+            <th data-field="aircraft"><button data-dsort="aircraft">기종</button></th>
+            <th data-field="aircraft_basis"><button data-dsort="aircraft_basis">기종 근거</button></th>
+            <th data-field="seats"><button data-dsort="seats">좌석/편</button></th>
+            <th data-field="weekly_seats"><button data-dsort="weekly_seats">주간 공급석</button></th>
+            <th data-field="terminal"><button data-dsort="terminal">터미널</button></th>
+            <th data-field="dates"><button data-dsort="dates">운항일</button></th>
+            <th data-field="source"><button data-dsort="source">출처</button></th>
+            <th data-field="note"><button data-dsort="note">비고</button></th>
+          </tr></thead>
+          <tbody></tbody>
+          <tfoot><tr id="dt-foot"></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 기종별 좌석 -->
+  <section class="ab-page" id="seats" hidden>
+    <p class="ab-lead">한국–필리핀 직항 스케줄에 투입되는 항공사·기종별 좌석 구성입니다. 같은 기종이라도 항공사마다 좌석 배치가 달라, 이 노선을 운항하는 항공사의 대표 배치를 기준으로 정리했습니다.</p>
+    <div class="ab-card" id="card-seat-table" style="margin: var(--cds-gap-md) 0;">
+      <h3>클래스별 좌석 수</h3>
+      <p class="ab-note">운항 노선과 주간 운항 횟수는 '항공 공급 (원문)' 스케줄 기준입니다(요일 미확인 편 제외). 기종 이름을 누르면 표 아래에 그 기종의 좌석 지도가 열립니다(한 번 더 누르면 닫힘).</p>
+      <div class="ab-tablebox">
+        <table class="ab-table" id="table-seats" data-source="seat_configs" data-row-key="id">
+          <thead><tr>
+            <th data-field="airline"><button>항공사</button></th>
+            <th data-field="aircraft"><button>기종</button></th>
+            <th data-field="aircraft_code"><button>코드</button></th>
+            <th data-field="total"><button>총 좌석</button></th>
+            <th data-field="first"><button>일등석</button></th>
+            <th data-field="business"><button>비즈니스</button></th>
+            <th data-field="economy"><button>이코노미</button></th>
+            <th data-source="seat_routes" data-field="routes"><button>운항 노선</button></th>
+            <th data-source="seat_routes" data-field="weekly"><button>주간 운항</button></th>
+            <th data-field="note"><button>비고</button></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="ab-card" id="card-seat-one" hidden>
+      <div class="ab-seat-one-head"><h3 id="seat-one-title">좌석 지도</h3><button type="button" class="ab-upd-cancel" id="seat-one-close">닫기</button></div>
+      <div class="ab-legend" id="seat-one-legend"></div>
+      <div class="ab-chart ab-seat-one" id="chart-seatone" data-source="seat_configs"><div class="ab-box"></div><div class="ab-tip" hidden></div></div>
+    </div>
+  </section>
+
+  <!-- 좌석 지도 -->
+  <section class="ab-page" id="seatmap" hidden>
+    <div class="ab-card" id="card-seatmaps">
+      <h3>좌석 지도</h3>
+      <p class="ab-note">클래스별 좌석 수와 좌석 배치(예: 3-3-3)로 그린 개략도입니다. 카드의 '좌석 수 표에서 보기'를 누르면 기종별 좌석 표의 해당 줄로 이동합니다. 왼쪽이 기수(앞쪽)이며, 화장실·갤리·비상구 위치는 반영하지 않았습니다. 좌석 번호까지 보려면 각 카드의 출처 링크를 열어 보세요. 화물칸 메모의 무게는 승객·수하물을 다 실은 뒤 남는 화물 여유를 추정한 값으로, 노선 거리·연료·실제 탑승률에 따라 크게 달라집니다.</p>
+      <div class="ab-legend" id="seat-legend"></div>
+      <div class="ab-chart" id="chart-seatmaps" data-source="seat_configs"><div class="ab-box ab-seat-cards"></div><div class="ab-tip" hidden></div></div>
+    </div>
+  </section>
+
+  <!-- 코드 사전 -->
+  <section class="ab-page" id="glossary" hidden>
+    <div class="ab-card" id="card-glossary">
+      <h3>항공 스케줄 코드 사전</h3>
+      <p class="ab-note">항공사·여행사 자료에서 자주 보이는 코드의 뜻입니다. 기종별 좌석 구성은 '기종별 좌석' 탭에서 볼 수 있습니다.</p>
+      <div class="ab-tools"><input class="ab-search" id="gloss-search" type="search" placeholder="코드·뜻 검색" aria-label="코드 검색"></div>
+      <div class="ab-tablebox">
+        <table class="ab-table" id="table-glossary" data-source="glossary" data-row-key="code">
+          <thead><tr>
+            <th data-field="category"><button>구분</button></th>
+            <th data-field="code"><button>코드</button></th>
+            <th data-field="meaning"><button>뜻</button></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const PROJECT = ['CEB', 'TAG'];
+const ORDER = ['CEB', 'TAG', 'MNL', 'CRK', 'KLO'];
+const has = (w) => w !== null && w !== undefined && w !== '';
+
+dash.calc('by_dest', {
+  inputs: ['flights'],
+  title: '목적지별 주간 운항',
+  description: '요일이 확인된 항공편의 주간 횟수를 목적지·출발지별로 더하고, 요일 미확인 편 수를 따로 셉니다.',
+  fn: (flights) => ['CEB', 'TAG', 'MNL', 'CRK', 'KLO'].map((code) => {
+    const rows = flights.filter((f) => f.dest_code === code);
+    const known = rows.filter((f) => f.weekly !== null && f.weekly !== undefined && f.weekly !== '');
+    const sum = (o) => known.filter((f) => f.origin_code === o).reduce((a, f) => a + Number(f.weekly), 0);
+    return { dest_code: code, dest: rows.length ? rows[0].dest : code, total: sum('ICN') + sum('PUS'), icn: sum('ICN'), pus: sum('PUS'), unconfirmed: rows.length - known.length, airlines: new Set(rows.map((f) => f.airline)).size };
+  }),
+});
+
+dash.calc('by_airline', {
+  inputs: ['flights'],
+  title: '항공사별 주간 운항',
+  description: '항공사별로 요일이 확인된 주간 운항 횟수를 세부·보홀 노선과 기타 노선으로 나눠 더합니다.',
+  fn: (flights) => {
+    const m = new Map();
+    flights.forEach((f) => {
+      if (f.weekly === null || f.weekly === undefined || f.weekly === '') return;
+      const a = m.get(f.airline) || { airline: f.airline, project: 0, other: 0 };
+      if (f.dest_code === 'CEB' || f.dest_code === 'TAG') a.project += Number(f.weekly); else a.other += Number(f.weekly);
+      m.set(f.airline, a);
+    });
+    return [...m.values()].map((a) => ({ ...a, total: a.project + a.other })).sort((x, y) => y.project - x.project || y.total - x.total);
+  },
+});
+
+dash.calc('headline', {
+  inputs: ['flights'],
+  title: '세부·보홀 직항 요약',
+  description: '세부·보홀 확인 편의 주간 횟수, 그중 저녁 8시 이후 출발 비중(%), 가장 이른 출발 시각, 필리핀 전체 주간 횟수.',
+  fn: (flights) => {
+    const known = flights.filter((f) => f.weekly !== null && f.weekly !== undefined && f.weekly !== '');
+    const p = known.filter((f) => f.dest_code === 'CEB' || f.dest_code === 'TAG');
+    const total = p.reduce((a, f) => a + Number(f.weekly), 0);
+    const night = p.filter((f) => Number(f.dep.slice(0, 2)) >= 20).reduce((a, f) => a + Number(f.weekly), 0);
+    return [{ project_weekly: total, night_pct: total ? Math.round((night / total) * 100) : 0, earliest_dep: p.map((f) => f.dep).sort()[0], all_weekly: known.reduce((a, f) => a + Number(f.weekly), 0) }];
+  },
+});
+
+dash.calc('flight_detail', {
+  inputs: ['schedule_week', 'flights', 'seat_configs'],
+  title: '항공편 상세 (통합)',
+  description: '공항 공식 주간 스케줄에 원문의 기종·현지 도착·비행시간(귀국편은 편명 ±1 짝편 기종)과 기종별 좌석 수를 편명으로 붙이고, 원문에만 있는 편을 더합니다.',
+  fn: (schedule_week, flights, seat_configs) => {
+    const norm = (s) => String(s || '').replace(/\s/g, '');
+    const pre = (s) => norm(s).slice(0, 2);
+    const num = (s) => Number(norm(s).slice(2));
+    const known = (v) => v !== null && v !== undefined && v !== '';
+    const seatOf = (code, label) => { const c = seat_configs.find((s) => s.airline_code === code && s.aircraft_label === label); return c ? Number(c.total) : null; };
+    const orig = flights.map((f) => ({ ...f, fn: norm(f.flight), ac: f.aircraft === '확인 필요' ? '' : f.aircraft }));
+    const enrich = (fn, krCode, phCode) => {
+      const rs = orig.filter((f) => f.fn === fn && f.origin_code === krCode && f.dest_code === phCode);
+      const acs = rs.filter((f) => f.ac);
+      return { rs, acs };
+    };
+    const rows = schedule_week.map((w) => {
+      let basis = '', src = enrich(w.flight, w.kr_code, w.ph_code);
+      if (w.dir === 'OUT') basis = src.acs.length ? '원문' : '';
+      else {
+        const outs = new Set(schedule_week.filter((x) => x.dir === 'OUT' && x.kr_code === w.kr_code && x.ph_code === w.ph_code).map((x) => norm(x.flight)).concat(orig.filter((f) => f.origin_code === w.kr_code && f.dest_code === w.ph_code).map((f) => f.fn)));
+        const n = num(w.flight), p = pre(w.flight);
+        const order = p === 'PR' ? [n + 1, n - 1] : [n - 1, n + 1];
+        const hit = order.map((k) => [...outs].find((o) => pre(o) === p && num(o) === k)).find(Boolean);
+        const pair = hit ? orig.filter((f) => f.fn === hit && f.origin_code === w.kr_code && f.dest_code === w.ph_code) : [];
+        src = { rs: [], acs: pair.filter((f) => f.ac) };
+        basis = src.acs.length ? `짝편 ${hit}` : '';
+      }
+      const acList = [...new Set(src.acs.map((f) => f.ac))];
+      const seatList = acList.map((a) => seatOf(pre(w.flight), a));
+      let weeklySeats = null;
+      if (acList.length === 1 && seatList[0]) weeklySeats = seatList[0] * Number(w.weekly);
+      else if (acList.length > 1 && seatList.every(Boolean)) {
+        const split = src.acs.filter((f) => known(f.weekly));
+        if (split.reduce((a, f) => a + Number(f.weekly), 0) === Number(w.weekly)) weeklySeats = split.reduce((a, f) => a + Number(f.weekly) * seatOf(pre(w.flight), f.ac), 0);
+      }
+      const o = w.dir === 'OUT' ? src.rs.find((f) => f.arr) : null;
+      return {
+        id: w.id, dir: w.dir, direction: w.direction, kr_code: w.kr_code, kr_airport: w.kr_airport, ph_code: w.ph_code, ph_airport: w.ph_airport,
+        project: w.project, airline: w.airline, flight: w.flight, codeshare: w.codeshare || '', days: w.days, weekly: Number(w.weekly),
+        kr_time: w.kr_time, time_basis: w.time_basis, ph_arr: o ? o.arr : '', duration: o ? o.duration : '',
+        aircraft: acList.map((a) => a.replace(/ \(.+\)$/, '')).join(' / '), aircraft_basis: basis,
+        seats: [...new Set(seatList.filter(Boolean))].join(' / '), weekly_seats: weeklySeats, terminal: w.terminal || '', dates: w.dates || '',
+        source: '공항 공식', note: w.note || '',
+      };
+    });
+    const inWeek = new Set(schedule_week.filter((w) => w.dir === 'OUT').map((w) => `${norm(w.flight)}|${w.kr_code}|${w.ph_code}`));
+    orig.filter((f) => !inWeek.has(`${f.fn}|${f.origin_code}|${f.dest_code}`)).forEach((f) => {
+      rows.push({
+        id: `ORIG-${f.id}`, dir: 'OUT', direction: '한국→필리핀', kr_code: f.origin_code, kr_airport: f.origin, ph_code: f.dest_code, ph_airport: f.dest,
+        project: ['CEB', 'TAG'].includes(f.dest_code) ? 'Y' : '', airline: f.airline, flight: f.fn, codeshare: '', days: f.days || '',
+        weekly: known(f.weekly) ? Number(f.weekly) : null, kr_time: f.dep || '', time_basis: '한국 출발', ph_arr: f.arr || '', duration: f.duration || '',
+        aircraft: f.ac.replace(/ \(.+\)$/, ''), aircraft_basis: f.ac ? '원문' : '', seats: f.ac ? String(seatOf(f.fn.slice(0, 2), f.ac) || '') : '',
+        weekly_seats: null, terminal: f.dep_terminal || '', dates: f.valid || '', source: '원문만',
+        note: `원문에만 있음 — 이번 주 공항 시간표에 없음${f.note ? ' · ' + f.note : ''}`,
+      });
+    });
+    return rows;
+  },
+});
+
+dash.calc('detail_headline', {
+  inputs: ['flight_detail'],
+  title: '항공편 상세 요약',
+  description: '방향별 주간 운항 횟수, 한국 출발 주간 공급석(기종 확인 편)과 그중 세부·보홀, 기종 미확인 출발 편명 수.',
+  fn: (flight_detail) => {
+    const out = flight_detail.filter((r) => r.dir === 'OUT');
+    const sum = (rs, k) => rs.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+    return [{
+      out_weekly: sum(out, 'weekly'), in_weekly: sum(flight_detail.filter((r) => r.dir === 'IN'), 'weekly'),
+      out_seats: sum(out, 'weekly_seats'), proj_seats: sum(out.filter((r) => r.ph_code === 'CEB' || r.ph_code === 'TAG'), 'weekly_seats'),
+      out_unknown: new Set(out.filter((r) => !r.aircraft).map((r) => r.flight)).size,
+    }];
+  },
+});
+
+dash.calc('seat_routes', {
+  inputs: ['seat_configs', 'flights'],
+  title: '기종별 운항 노선',
+  description: '항공사·기종이 같은 스케줄 편을 모아 운항 노선과 요일 확인 편의 주간 운항 횟수를 더합니다.',
+  fn: (seat_configs, flights) => seat_configs.map((s) => {
+    const fs = flights.filter((f) => f.airline === s.airline && f.aircraft === s.aircraft_label);
+    const routes = [...new Set(fs.map((f) => `${f.origin}→${f.dest}`))].join(', ');
+    const weekly = fs.filter((f) => f.weekly !== null && f.weekly !== undefined && f.weekly !== '').reduce((a, f) => a + Number(f.weekly), 0);
+    return { id: s.id, routes, weekly };
+  }),
+});
+
+const fmt = d3.format(',');
+let current = 'overview';
+const tabs = [...document.querySelectorAll('.ab-tab')];
+
+function show(id, link) {
+  current = id;
+  tabs.forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === id ? 'true' : 'false'));
+  document.querySelectorAll('.ab-page').forEach((p) => { p.hidden = p.id !== id; });
+  if (link) dash.setLink(id);
+  draw();
+}
+tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab, true)));
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => show(b.dataset.go, true)));
+
+document.getElementById('sw-icn').style.background = dash.colors[0];
+document.getElementById('sw-pus').style.background = dash.colors[1];
+document.getElementById('sw-proj').style.background = dash.colors[0];
+document.getElementById('sw-other').style.background = 'var(--cds-chart-muted)';
+
+function failLine(box) {
+  const d = document.createElement('div'); d.className = 'ab-fail';
+  const dot = document.createElement('span'); dot.className = 'ab-dot';
+  d.append(dot, document.createTextNode('불러오지 못했습니다'));
+  box.replaceChildren(d);
+}
+function prep(chartId, dsId) {
+  const wrap = document.getElementById(chartId);
+  const box = wrap.querySelector('.ab-box');
+  const tip = wrap.querySelector('.ab-tip');
+  const d = dash.data(dsId);
+  tip.hidden = true;
+  if (d.status === 'error' || d.status === 'connect' || d.status === 'declined') { box.classList.remove('dash-skeleton'); failLine(box); return null; }
+  if (d.status !== 'ok') { box.replaceChildren(); box.classList.add('dash-skeleton'); return null; }
+  box.classList.remove('dash-skeleton');
+  return { wrap, box, tip, rows: d.data };
+}
+function showTip(ctx, event, head, lines) {
+  const { wrap, tip } = ctx;
+  const h = document.createElement('div'); h.className = 'ab-tip-h'; h.textContent = head;
+  tip.replaceChildren(h, ...lines.map((l) => { const e = document.createElement('div'); e.textContent = l; return e; }));
+  tip.hidden = false;
+  const r = wrap.getBoundingClientRect();
+  let x = event.clientX - r.left + 12, y = event.clientY - r.top + 12;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  if (x + tw > r.width) x = Math.max(0, event.clientX - r.left - tw - 12);
+  if (y + th > r.height) y = Math.max(0, event.clientY - r.top - th - 12);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function measure(svg, texts, cls) {
+  const g = svg.append('g'); let w = 0;
+  texts.forEach((t) => { const n = g.append('text').attr('class', cls).text(t); w = Math.max(w, n.node().getComputedTextLength()); });
+  g.remove(); return w;
+}
+
+function drawStack(chartId, dsId, opt) {
+  const ctx = prep(chartId, dsId); if (!ctx) return;
+  const { box, tip, rows } = ctx;
+  const W = box.clientWidth; if (!W) return;
+  const rowH = 34, top = 4, bottom = 26;
+  const H = top + rows.length * rowH + bottom;
+  box.replaceChildren();
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
+  const labelW = measure(svg, rows.map(opt.label), 'ab-tick-strong');
+  const endW = measure(svg, rows.map(opt.endLabel), 'ab-tick');
+  const left = labelW + 12, right = endW + 12;
+  const max = d3.max(rows, (r) => opt.segs.reduce((a, s) => a + Number(r[s.field]), 0)) || 1;
+  const x = d3.scaleLinear([0, max], [left, Math.max(left + 40, W - right)]).nice();
+  const y = d3.scaleBand(rows.map(opt.key), [top, top + rows.length * rowH]).padding(0.32);
+  const ticks = x.ticks(Math.max(2, Math.floor((W - left - right) / 70)));
+  svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', (t) => x(t)).attr('x2', (t) => x(t)).attr('y1', top).attr('y2', H - bottom).attr('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('class', 'ab-tick').attr('x', (t) => x(t)).attr('y', H - 8).attr('text-anchor', 'middle').text((t) => fmt(t));
+  rows.forEach((r) => {
+    let acc = 0;
+    const g = svg.append('g');
+    opt.segs.forEach((s) => {
+      const v = Number(r[s.field]);
+      if (v > 0) g.append('rect').attr('x', x(acc)).attr('y', y(opt.key(r))).attr('width', Math.max(1, x(acc + v) - x(acc) - 1)).attr('height', y.bandwidth()).attr('rx', 3).attr('fill', s.color(r));
+      acc += v;
+    });
+    svg.append('text').attr('class', opt.strong(r) ? 'ab-tick-strong' : 'ab-tick').attr('x', left - 8).attr('y', y(opt.key(r)) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(opt.label(r));
+    svg.append('text').attr('class', 'ab-tick').attr('x', x(acc) + 6).attr('y', y(opt.key(r)) + y.bandwidth() / 2).attr('dy', '0.35em').text(opt.endLabel(r));
+    svg.append('rect').attr('x', 0).attr('y', y(opt.key(r)) - 4).attr('width', W).attr('height', y.bandwidth() + 8).attr('fill', 'transparent')
+      .on('mousemove', (event) => showTip(ctx, event, opt.label(r), opt.tip(r)))
+      .on('mouseleave', () => { tip.hidden = true; });
+  });
+}
+
+function drawDest() {
+  drawStack('chart-dest', 'by_dest', {
+    key: (r) => r.dest_code, label: (r) => r.dest, strong: (r) => PROJECT.includes(r.dest_code),
+    segs: [{ field: 'icn', color: () => dash.colors[0] }, { field: 'pus', color: () => dash.colors[1] }],
+    endLabel: (r) => `주 ${fmt(r.total)}회` + (r.unconfirmed ? ` +${r.unconfirmed}` : ''),
+    tip: (r) => [`인천 출발 주 ${r.icn}회`, `부산 출발 주 ${r.pus}회`, `운항 항공사 ${r.airlines}곳`].concat(r.unconfirmed ? [`요일 미확인 ${r.unconfirmed}편`] : []),
+  });
+}
+function drawAirline() {
+  drawStack('chart-airline', 'by_airline', {
+    key: (r) => r.airline, label: (r) => r.airline, strong: (r) => r.project > 0,
+    segs: [{ field: 'project', color: () => dash.colors[0] }, { field: 'other', color: () => 'var(--cds-chart-muted)' }],
+    endLabel: (r) => `주 ${fmt(r.total)}회`,
+    tip: (r) => [`세부·보홀 주 ${r.project}회`, `기타 필리핀 주 ${r.other}회`],
+  });
+}
+
+function drawTime() {
+  const ctx = prep('chart-time', 'flights'); if (!ctx) return;
+  const { box, tip, rows } = ctx;
+  const W = box.clientWidth; if (!W) return;
+  const names = new Map(rows.map((r) => [r.dest_code, r.dest]));
+  const dests = ORDER.filter((c) => names.has(c));
+  const rowH = 40, top = 6, bottom = 26;
+  const H = top + dests.length * rowH + bottom;
+  box.replaceChildren();
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
+  const left = measure(svg, dests.map((c) => names.get(c)), 'ab-tick-strong') + 12;
+  const x = d3.scaleLinear([0, 24], [left, W - 14]);
+  const y = d3.scaleBand(dests, [top, top + dests.length * rowH]).padding(0.15);
+  [[0, 6], [20, 24]].forEach(([a, b]) => svg.append('rect').attr('x', x(a)).attr('width', x(b) - x(a)).attr('y', top).attr('height', H - top - bottom).attr('fill', 'var(--cds-chart-grid)').attr('opacity', 0.6));
+  const ticks = (W - left) > 360 ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [0, 6, 12, 18, 24];
+  svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', (t) => x(t)).attr('x2', (t) => x(t)).attr('y1', top).attr('y2', H - bottom).attr('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('class', 'ab-tick').attr('x', (t) => x(t)).attr('y', H - 8).attr('text-anchor', 'middle').text((t) => `${t}시`);
+  dests.forEach((c) => {
+    svg.append('text').attr('class', PROJECT.includes(c) ? 'ab-tick-strong' : 'ab-tick').attr('x', left - 8).attr('y', y(c) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(names.get(c));
+    svg.append('line').attr('x1', left).attr('x2', W - 14).attr('y1', y(c) + y.bandwidth() / 2).attr('y2', y(c) + y.bandwidth() / 2).attr('stroke', 'var(--cds-chart-axis)').attr('opacity', 0.4);
+    const fl = rows.filter((r) => r.dest_code === c).sort((a, b) => a.dep.localeCompare(b.dep));
+    fl.forEach((r, i) => {
+      const hr = Number(r.dep.slice(0, 2)) + Number(r.dep.slice(3, 5)) / 60;
+      const known = has(r.weekly);
+      const rad = known ? 3 + Math.sqrt(Number(r.weekly)) * 1.6 : 5;
+      const col = PROJECT.includes(c) ? dash.colors[0] : 'var(--cds-chart-muted)';
+      const cy = y(c) + y.bandwidth() / 2 + ((i % 3) - 1) * 6;
+      svg.append('circle').attr('cx', x(hr)).attr('cy', cy).attr('r', rad)
+        .attr('fill', known ? col : 'none').attr('stroke', col).attr('stroke-width', known ? 1 : 1.5).attr('fill-opacity', 0.75)
+        .on('mousemove', (event) => showTip(ctx, event, `${r.airline} ${r.flight}`, [`${r.origin} ${r.dep} 출발 → ${r.arr} 도착`, known ? `${r.days} · 주 ${r.weekly}회` : '운항 요일 확인 필요']))
+        .on('mouseleave', () => { tip.hidden = true; });
+    });
+  });
+}
+
+function drawScheduleTimeline() {
+  const container = document.getElementById('timeline-container');
+  const d = dash.data('schedule_timeline');
+  if (d.status === 'error' || d.status === 'connect' || d.status === 'declined') { container.innerHTML = '<div class="ab-fail"><span class="ab-dot"></span>불러오지 못했습니다</div>'; return; }
+  if (d.status !== 'ok') { return; }
+  const rows = d.data;
+  
+  const destRows = {};
+  rows.forEach((r) => {
+    if (!destRows[r.dest_code]) destRows[r.dest_code] = [];
+    destRows[r.dest_code].push(r);
+  });
+  
+  const html = ORDER.filter((c) => destRows[c]).map((code) => {
+    const destName = destRows[code][0].dest;
+    const isProj = PROJECT.includes(code);
+    const flights = destRows[code].sort((a, b) => a.dep_h - b.dep_h);
+    
+    const rows = flights.map((f) => {
+      const maxH = 48;
+      const depPct = (f.dep_h / maxH) * 100;
+      const durPct = ((f.arr_h - f.dep_h) / maxH) * 100;
+      const col = isProj ? `var(--color-ok)` : `var(--cds-chart-muted)`;
+      return `<div class="ab-timeline-row">
+        <div class="ab-timeline-label">${f.flight}</div>
+        <div class="ab-timeline-bar">
+          <div class="ab-timeline-seg" style="left: ${depPct}%; width: ${durPct}%; background: ${col}; opacity: 0.7;">
+            <div class="ab-timeline-seg-label">${f.dep} → ${f.arr}</div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    
+    const axisHours = [0, 6, 12, 18, 24, 30, 36, 42, 48].map((h) => {
+      const pct = (h / 48) * 100;
+      const label = h <= 24 ? `${h}시` : `+${h-24}시`;
+      return `<span style="left: ${pct}%">${label}</span>`;
+    }).join('');
+    
+    return `<div style="margin-bottom: var(--cds-gap-lg);">
+      <div style="font-weight: var(--cds-font-weight-medium); margin-bottom: var(--cds-gap-xs); font-size: var(--cds-font-size-body); ${isProj ? 'color: var(--color-fg);' : 'color: var(--color-fg-muted);'}">${destName}</div>
+      <div>${rows}</div>
+      <div class="ab-timeline-axis" style="position: relative; height: 18px;">
+        ${axisHours}
+      </div>
+      <div style="font-size: 11px; color: var(--color-fg-muted); margin-top: 4px;">← 한국 시각 0시 | 자정 넘어 도착은 우측 축으로 표시</div>
+    </div>`;
+  }).join('');
+  
+  container.innerHTML = html;
+}
+
+function drawIssues() {
+  const ul = document.getElementById('data-issues');
+  const d = dash.data('flights');
+  if (d.status !== 'ok') { ul.replaceChildren(); return; }
+  const items = d.data.filter((r) => r.note);
+  ul.replaceChildren(...items.map((r) => {
+    const li = document.createElement('li');
+    const b = document.createElement('span'); b.className = 'ab-strong'; b.textContent = `${r.flight} (${r.origin}→${r.dest})`;
+    li.append(b, document.createTextNode(r.note));
+    return li;
+  }));
+}
+
+const gsearch = document.getElementById('gloss-search');
+gsearch.addEventListener('input', () => drawGlossary());
+function drawGlossary() {
+  const tbody = document.querySelector('#table-glossary tbody');
+  const d = dash.data('glossary');
+  if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+  const q = gsearch.value.trim().toLowerCase();
+  const rows = d.data.filter((r) => !q || `${r.code} ${r.meaning} ${r.category}`.toLowerCase().includes(q));
+  tbody.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr'); tr.dataset.key = r.code;
+    ['category', 'code', 'meaning'].forEach((c) => { const td = document.createElement('td'); td.textContent = r[c]; if (c !== 'meaning') td.className = 'ab-nowrap'; tr.append(td); });
+    return tr;
+  }));
+}
+
+function fillMarks() {
+  document.querySelectorAll('[data-source="headline"], [data-source="by_dest"][data-field]').forEach((el) => {
+    const d = dash.data(el.dataset.source);
+    if (d.status !== 'ok') { if (d.status !== 'loading') el.classList.remove('dash-skeleton'); return; }
+    el.classList.remove('dash-skeleton');
+    let row = null;
+    if (el.dataset.row !== undefined) row = d.data[Number(el.dataset.row)];
+    else if (el.dataset.where) { const [k, v] = el.dataset.where.split('='); row = d.data.find((r) => String(r[k]) === v); }
+    const v = row ? row[el.dataset.field] : null;
+    el.textContent = v === null || v === undefined ? '—' : (typeof v === 'number' ? fmt(v) : String(v));
+  });
+  document.querySelectorAll('.ab-k-warn').forEach((el) => {
+    const span = el.querySelector('[data-field="unconfirmed"]');
+    el.style.visibility = span && span.textContent !== '0' && span.textContent !== '—' ? 'visible' : 'hidden';
+  });
+}
+
+
+/* ===== 주간 운항 스케줄 (공항 공식, 양방향) ===== */
+const WK_PH = ['CEB', 'TAG', 'MNL', 'CRK', 'KLO'];
+const WK_DOW = ['금', '토', '일', '월', '화', '수', '목'];
+
+dash.calc('week_by_ph', {
+  inputs: ['schedule_week'],
+  title: '필리핀 공항별 주간 운항',
+  description: '필리핀 공항마다 한국 공항별·방향별 주간 운항 횟수를 더하고, 운항 항공사 수를 셉니다.',
+  fn: (schedule_week) => ['CEB', 'TAG', 'MNL', 'CRK', 'KLO'].map((code) => {
+    const rows = schedule_week.filter((r) => r.ph_code === code);
+    const s = (dir, kr) => rows.filter((r) => r.dir === dir && (!kr || r.kr_code === kr)).reduce((a, r) => a + Number(r.weekly), 0);
+    return { ph_code: code, ph_airport: rows.length ? rows[0].ph_airport : code,
+      out_icn: s('OUT', 'ICN'), out_pus: s('OUT', 'PUS'), out_cjj: s('OUT', 'CJJ'), out_total: s('OUT'),
+      in_icn: s('IN', 'ICN'), in_pus: s('IN', 'PUS'), in_cjj: s('IN', 'CJJ'), in_total: s('IN'),
+      airlines: new Set(rows.map((r) => r.airline)).size };
+  }),
+});
+
+dash.calc('week_headline', {
+  inputs: ['schedule_week'],
+  title: '주간 운항 요약',
+  description: '방향별 주간 합계, 세부·보홀의 한국 출발·귀국 횟수와 한국 출발 중 비중(%), 운항 노선(공항 쌍) 수, 항공사 수.',
+  fn: (schedule_week) => {
+    const sum = (f) => schedule_week.filter(f).reduce((a, r) => a + Number(r.weekly), 0);
+    const out = sum((r) => r.dir === 'OUT'), inn = sum((r) => r.dir === 'IN');
+    const po = sum((r) => r.dir === 'OUT' && (r.ph_code === 'CEB' || r.ph_code === 'TAG'));
+    const pi = sum((r) => r.dir === 'IN' && (r.ph_code === 'CEB' || r.ph_code === 'TAG'));
+    return [{ out_total: out, in_total: inn, proj_out: po, proj_in: pi, proj_share: out ? Math.round((po / out) * 100) : 0,
+      routes: new Set(schedule_week.map((r) => r.kr_code + '-' + r.ph_code)).size, airlines: new Set(schedule_week.map((r) => r.airline)).size }];
+  },
+});
+
+dash.calc('week_by_day', {
+  inputs: ['schedule_week', 'week_meta'],
+  title: '요일별 운항',
+  description: '조회 기간의 날짜마다 방향별로 세부·보홀·기타 필리핀 운항 편수를 셉니다.',
+  fn: (schedule_week, week_meta) => String(week_meta[0] ? week_meta[0].days : '').split('·').filter(Boolean).map((day) => {
+    const on = (r) => String(r.dates).split('·').includes(day);
+    const c = (dir, f) => schedule_week.filter((r) => r.dir === dir && on(r) && f(r)).length;
+    return { day,
+      ceb_out: c('OUT', (r) => r.ph_code === 'CEB'), tag_out: c('OUT', (r) => r.ph_code === 'TAG'), oth_out: c('OUT', (r) => r.ph_code !== 'CEB' && r.ph_code !== 'TAG'),
+      ceb_in: c('IN', (r) => r.ph_code === 'CEB'), tag_in: c('IN', (r) => r.ph_code === 'TAG'), oth_in: c('IN', (r) => r.ph_code !== 'CEB' && r.ph_code !== 'TAG') };
+  }),
+});
+
+dash.calc('week_vs_original', {
+  inputs: ['flights', 'schedule_week'],
+  title: '원문 대비 차이',
+  description: '10/15 원문(한국 출발)과 공항 공식 스케줄(한국 출발)을 편명·노선으로 맞춰, 한쪽에만 있는 편을 찾습니다.',
+  fn: (flights, schedule_week) => {
+    const k = (fn, o, d) => String(fn).replace(/\s+/g, '').split('-')[0] + '|' + o + '|' + d;
+    const off = new Map(schedule_week.filter((r) => r.dir === 'OUT').map((r) => [k(r.flight, r.kr_code, r.ph_code), r]));
+    const org = new Map(flights.map((r) => [k(r.flight, r.origin_code, r.dest_code), r]));
+    const rows = [];
+    org.forEach((r, key) => { if (!off.has(key)) rows.push({ key, flight: String(r.flight).replace(/\s+/g, ''), route: `${r.origin}→${r.dest}`, status: '원문에만 있음 — 이번 주 공항 스케줄에 없음' }); });
+    off.forEach((r, key) => { if (!org.has(key)) rows.push({ key, flight: r.flight, route: `${r.kr_airport}→${r.ph_airport}`, status: `공항 스케줄에만 있음 — ${r.airline}, ${r.days} ${r.kr_time} 출발` }); });
+    return rows;
+  },
+});
+
+document.getElementById('sw-wk-ceb').style.background = dash.colors[0];
+document.getElementById('sw-wk-tag').style.background = dash.colors[1];
+document.getElementById('sw-wk-oth').style.background = 'var(--cds-chart-muted)';
+
+let wkDir = 'OUT';
+function chipRow(el, opts, cur, set) {
+  el.replaceChildren(...opts.map(([v, n]) => {
+    const b = document.createElement('button'); b.className = 'ab-chip'; b.textContent = n;
+    b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
+    b.addEventListener('click', () => { set(v); drawWeek(); });
+    return b;
+  }));
+  el.style.display = 'inline-flex'; el.style.flexWrap = 'wrap'; el.style.gap = 'var(--cds-gap-xs)';
+}
+
+function fillWeekMarks() {
+  document.querySelectorAll('#week [data-source][data-field]:not(th)').forEach((el) => {
+    const d = dash.data(el.dataset.source);
+    if (d.status !== 'ok') { if (d.status !== 'loading') el.classList.remove('dash-skeleton'); return; }
+    el.classList.remove('dash-skeleton');
+    const row = el.dataset.row !== undefined ? d.data[Number(el.dataset.row)] : null;
+    const v = row ? row[el.dataset.field] : null;
+    el.textContent = v === null || v === undefined ? '—' : (typeof v === 'number' ? fmt(v) : String(v));
+  });
+}
+
+let wkMx = 'OUT';
+function drawWeekMatrix() {
+  const tbody = document.querySelector('#table-week-matrix tbody');
+  chipRow(document.getElementById('wkmx-dir'), [['OUT', '한국 → 필리핀'], ['IN', '필리핀 → 한국']], wkMx, (v) => { wkMx = v; });
+  const pre = wkMx === 'OUT' ? 'out' : 'in';
+  const oth = wkMx === 'OUT' ? 'in' : 'out';
+  const kr = [['icn', '인천'], ['pus', '부산'], ['cjj', '청주']];
+  kr.forEach(([k, n]) => { const th = document.getElementById(`mx-h-${k}`); th.dataset.field = `${pre}_${k}`; th.textContent = wkMx === 'OUT' ? `${n} 출발` : `${n} 도착`; });
+  document.getElementById('mx-h-tot').dataset.field = `${pre}_total`;
+  const d = dash.data('week_by_ph');
+  if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+  const maxCell = d3.max(d.data, (r) => d3.max(kr, ([k]) => Number(r[`${pre}_${k}`]))) || 1;
+  const maxTot = d3.max(d.data, (r) => Number(r[`${pre}_total`])) || 1;
+  const base = dash.colors[0];
+  tbody.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr'); tr.dataset.key = r.ph_code;
+    const proj = PROJECT.includes(r.ph_code);
+    if (proj) tr.className = 'ab-mx-proj';
+    const name = document.createElement('td'); name.className = 'ab-mx-name';
+    const n = document.createElement('span'); n.className = 'ab-mx-n'; n.textContent = r.ph_airport;
+    const c = document.createElement('span'); c.className = 'ab-mx-c'; c.textContent = r.ph_code;
+    name.append(n, c);
+    if (proj) { const tg = document.createElement('span'); tg.className = 'ab-tag ab-proj'; tg.textContent = '프로젝트'; name.append(tg); }
+    tr.append(name);
+    kr.forEach(([k]) => {
+      const v = Number(r[`${pre}_${k}`]);
+      const td = document.createElement('td'); td.className = 'ab-mx-cell';
+      if (!v) { td.classList.add('ab-mx-zero'); td.textContent = '–'; }
+      else { td.textContent = fmt(v); td.style.background = `color-mix(in srgb, ${base} ${Math.round(12 + 48 * v / maxCell)}%, transparent)`; }
+      tr.append(td);
+    });
+    const tot = Number(r[`${pre}_total`]);
+    const td = document.createElement('td'); td.className = 'ab-mx-tot';
+    const bar = document.createElement('span'); bar.className = 'ab-mx-bar';
+    bar.style.width = `calc((100% - 2 * var(--cds-pad-sm)) * ${(tot / maxTot).toFixed(3)})`;
+    bar.style.background = proj ? `color-mix(in srgb, ${base} 35%, transparent)` : 'color-mix(in srgb, var(--cds-chart-muted) 45%, transparent)';
+    const tv = document.createElement('span'); tv.className = 'ab-mx-tv'; tv.textContent = fmt(tot);
+    const sub = document.createElement('span'); sub.className = 'ab-mx-sub';
+    const ov = Number(r[`${oth}_total`]);
+    sub.textContent = wkMx === 'OUT' ? `귀국 ${fmt(ov)}회` : `출발 ${fmt(ov)}회`;
+    td.append(bar, tv, sub); tr.append(td);
+    const air = document.createElement('td'); air.className = 'ab-mx-air'; air.textContent = `${r.airlines}곳`;
+    tr.append(air);
+    return tr;
+  }));
+}
+
+function drawWeekDay() {
+  chipRow(document.getElementById('wkday-dir'), [['OUT', '한국→필리핀'], ['IN', '필리핀→한국']], wkDir, (v) => { wkDir = v; });
+  const ctx = prep('chart-week-day', 'week_by_day'); if (!ctx) return;
+  const { box, tip, rows } = ctx;
+  const W = box.clientWidth; if (!W) return;
+  const sfx = wkDir === 'OUT' ? '_out' : '_in';
+  const segs = [{ f: 'ceb', n: '세부', c: dash.colors[0] }, { f: 'tag', n: '보홀', c: dash.colors[1] }, { f: 'oth', n: '기타 필리핀', c: 'var(--cds-chart-muted)' }];
+  const H = 220, top = 18, bottom = 40;
+  box.replaceChildren();
+  const svg = d3.select(box).append('svg').attr('width', '100%').attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
+  const tot = (r) => segs.reduce((a, s) => a + Number(r[s.f + sfx]), 0);
+  const max = d3.max(rows, tot) || 1;
+  const y = d3.scaleLinear([0, max], [H - bottom, top]).nice();
+  const yt = y.ticks(4);
+  const left = measure(svg, yt.map((t) => fmt(t)), 'ab-tick') + 10;
+  const x = d3.scaleBand(rows.map((r) => r.day), [left, W - 6]).padding(0.3);
+  svg.append('g').selectAll('line').data(yt).join('line').attr('x1', left).attr('x2', W - 6).attr('y1', (t) => y(t)).attr('y2', (t) => y(t)).attr('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'ab-tick').attr('x', left - 6).attr('y', (t) => y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').text((t) => fmt(t));
+  const bw = Math.min(32, x.bandwidth());
+  rows.forEach((r, i) => {
+    let acc = 0; const cx = x(r.day) + (x.bandwidth() - bw) / 2;
+    segs.forEach((s) => {
+      const v = Number(r[s.f + sfx]);
+      if (v > 0) svg.append('rect').attr('x', cx).attr('width', bw).attr('y', y(acc + v)).attr('height', Math.max(1, y(acc) - y(acc + v) - 1)).attr('rx', 3).attr('fill', s.c);
+      acc += v;
+    });
+    svg.append('text').attr('class', 'ab-tick-strong').attr('x', x(r.day) + x.bandwidth() / 2).attr('y', y(acc) - 5).attr('text-anchor', 'middle').text(fmt(acc));
+    svg.append('text').attr('class', 'ab-tick').attr('x', x(r.day) + x.bandwidth() / 2).attr('y', H - bottom + 16).attr('text-anchor', 'middle').text(r.day);
+    svg.append('text').attr('class', 'ab-tick').attr('x', x(r.day) + x.bandwidth() / 2).attr('y', H - bottom + 30).attr('text-anchor', 'middle').text(`(${WK_DOW[i]})`);
+    svg.append('rect').attr('x', x(r.day)).attr('width', x.bandwidth()).attr('y', top).attr('height', H - bottom - top).attr('fill', 'transparent')
+      .on('mousemove', (event) => showTip(ctx, event, `${r.day} (${WK_DOW[i]}) · ${wkDir === 'OUT' ? '한국→필리핀' : '필리핀→한국'}`, segs.map((s) => `${s.n} ${r[s.f + sfx]}편`).concat([`합계 ${acc}편`])))
+      .on('mouseleave', () => { tip.hidden = true; });
+  });
+}
+
+function drawWeekDiff() {
+  const ul = document.getElementById('week-diff');
+  const d = dash.data('week_vs_original');
+  if (d.status !== 'ok') { ul.replaceChildren(); return; }
+  ul.replaceChildren(...d.data.map((r) => {
+    const li = document.createElement('li');
+    const b = document.createElement('span'); b.className = 'ab-strong'; b.textContent = `${r.flight} (${r.route})`;
+    li.append(b, document.createTextNode(r.status));
+    return li;
+  }));
+}
+
+let dtDir = 'OUT', dtKr = 'ALL', dtPh = 'ALL', dtSort = null, dtSortDir = 1;
+const dtSearch = document.getElementById('dt-search');
+dtSearch.addEventListener('input', () => drawDetail());
+document.querySelectorAll('#table-detail th button').forEach((b) => b.addEventListener('click', () => {
+  if (dtSort === b.dataset.dsort) dtSortDir = -dtSortDir; else { dtSort = b.dataset.dsort; dtSortDir = 1; }
+  document.querySelectorAll('#table-detail th').forEach((th) => th.removeAttribute('aria-sort'));
+  b.parentElement.setAttribute('aria-sort', dtSortDir > 0 ? 'ascending' : 'descending');
+  drawDetail();
+}));
+function dtChips(el, opts, cur, set, toggle) {
+  el.className = 'ab-seg';
+  el.replaceChildren(...opts.map(([v, n]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ab-seg-b'; b.textContent = n;
+    b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
+    b.addEventListener('click', () => { set(toggle && cur === v ? 'ALL' : v); drawDetail(); });
+    return b;
+  }));
+}
+function fillDetailMarks() {
+  document.querySelectorAll('[data-source="detail_headline"]').forEach((el) => {
+    const d = dash.data('detail_headline');
+    if (d.status !== 'ok') { if (d.status !== 'loading') el.classList.remove('dash-skeleton'); return; }
+    el.classList.remove('dash-skeleton');
+    const v = d.data[0] ? d.data[0][el.dataset.field] : null;
+    el.textContent = v === null || v === undefined ? '—' : fmt(v);
+  });
+}
+function drawDetail() {
+  fillDetailMarks();
+  const tbody = document.querySelector('#table-detail tbody');
+  const d = dash.data('flight_detail');
+  const foot = document.getElementById('dt-foot');
+  if (d.status !== 'ok') { tbody.replaceChildren(); foot.replaceChildren(); return; }
+  dtChips(document.getElementById('dt-chip-dir'), [['OUT', '한국 → 필리핀'], ['IN', '필리핀 → 한국']], dtDir, (v) => { dtDir = v; });
+  dtChips(document.getElementById('dt-chip-kr'), [['ALL', '한국 전체'], ['ICN', '인천'], ['PUS', '부산'], ['CJJ', '청주']], dtKr, (v) => { dtKr = v; });
+  const names = new Map(d.data.map((r) => [r.ph_code, r.ph_airport]));
+  dtChips(document.getElementById('dt-chip-ph'), [['ALL', '필리핀 전체']].concat(ORDER.filter((c) => names.has(c)).map((c) => [c, names.get(c)])), dtPh, (v) => { dtPh = v; });
+  const q = dtSearch.value.trim().toLowerCase();
+  let rows = d.data.filter((r) => r.dir === dtDir && (dtKr === 'ALL' || r.kr_code === dtKr) && (dtPh === 'ALL' || r.ph_code === dtPh)
+    && (!q || `${r.airline} ${r.flight} ${r.codeshare} ${r.kr_airport} ${r.ph_airport} ${r.aircraft}`.toLowerCase().includes(q)));
+  const numK = new Set(['weekly', 'weekly_seats']);
+  if (dtSort) rows = rows.slice().sort((a, b) => (numK.has(dtSort) ? (Number(a[dtSort]) || -1) - (Number(b[dtSort]) || -1) : String(a[dtSort] ?? '').localeCompare(String(b[dtSort] ?? ''), 'ko')) * dtSortDir);
+  const pair = dtDir === 'IN' ? ['ph_airport', 'kr_airport'] : ['kr_airport', 'ph_airport'];
+  const fKr = document.getElementById('frow-kr'), fPh = document.getElementById('frow-ph');
+  if (dtDir === 'IN') fKr.before(fPh); else fPh.before(fKr);
+  const hrow = document.querySelector('#table-detail thead tr');
+  pair.slice().reverse().forEach((f) => hrow.prepend(hrow.querySelector(`th[data-field="${f}"]`)));
+  const cols = [...pair, 'airline', 'flight', 'codeshare', 'days', 'weekly', 'kr_time', 'time_basis', 'ph_arr', 'duration', 'aircraft', 'aircraft_basis', 'seats', 'weekly_seats', 'terminal', 'dates', 'source', 'note'];
+  tbody.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr'); tr.dataset.key = r.id;
+    if (PROJECT.includes(r.ph_code)) tr.className = 'ab-row-proj';
+    cols.forEach((c) => {
+      const td = document.createElement('td');
+      const v = r[c];
+      if (c === 'weekly_seats') td.textContent = v === null || v === undefined ? '—' : fmt(v);
+      else if (c === 'weekly') td.textContent = v === null || v === undefined ? '—' : String(v);
+      else if (c === 'aircraft') td.textContent = v || '확인 필요';
+      else td.textContent = v === null || v === undefined ? '' : String(v);
+      td.className = c === 'note' ? 'ab-warn' : (c === 'dates' ? '' : 'ab-nowrap');
+      if (c === 'weekly' || c === 'weekly_seats') td.className += ' ab-num-c';
+      if (c === 'aircraft' && !v) td.className += ' ab-zero';
+      tr.append(td);
+    });
+    return tr;
+  }));
+  const known = rows.filter((r) => r.weekly !== null && r.weekly !== undefined);
+  const wSum = known.reduce((s, r) => s + Number(r.weekly), 0);
+  const seatRows = rows.filter((r) => r.weekly_seats !== null && r.weekly_seats !== undefined);
+  const sSum = seatRows.reduce((s, r) => s + Number(r.weekly_seats), 0);
+  const wi = cols.indexOf('weekly'), si = cols.indexOf('weekly_seats');
+  const cells = [];
+  const lab = document.createElement('td'); lab.colSpan = wi;
+  const lb = document.createElement('span'); lb.textContent = '합계 ';
+  const lm = document.createElement('span'); lm.className = 'ab-foot-m';
+  lm.textContent = `${rows.length}행${rows.length - known.length ? ` · 요일 미확인 ${rows.length - known.length}행 제외` : ''}`;
+  lab.append(lb, lm); cells.push(lab);
+  const wt = document.createElement('td'); wt.className = 'ab-num-c';
+  const wn = document.createElement('span'); wn.className = 'ab-foot-n'; wn.textContent = `${fmt(wSum)}회`; wt.append(wn); cells.push(wt);
+  const mid = document.createElement('td'); mid.colSpan = si - wi - 1; cells.push(mid);
+  const st = document.createElement('td'); st.className = 'ab-num-c';
+  const sn = document.createElement('span'); sn.className = 'ab-foot-n'; sn.textContent = fmt(sSum);
+  const sm = document.createElement('div'); sm.className = 'ab-foot-m'; sm.textContent = seatRows.length < rows.length ? `기종 미확인 ${rows.length - seatRows.length}행 제외` : '';
+  st.append(sn, sm); cells.push(st);
+  const rest = document.createElement('td'); rest.colSpan = cols.length - si - 1; cells.push(rest);
+  foot.replaceChildren(...cells);
+}
+
+const SEAT_CLS = [
+  { key: 'first', layout: 'first_layout', label: () => '일등석', color: () => dash.colors[3], pitch: 1.9 },
+  { key: 'business', layout: 'business_layout', label: (s) => s.business_name || '비즈니스', color: () => dash.colors[0], pitch: 1.6 },
+  { key: 'economy', layout: 'economy_layout', label: () => '이코노미', color: () => dash.colors[2], pitch: 1 },
+];
+function drawSeatTable() {
+  const tbody = document.querySelector('#table-seats tbody');
+  const d = dash.data('seat_configs');
+  if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+  const rt = dash.data('seat_routes');
+  const rmap = new Map(rt.status === 'ok' ? rt.data.map((r) => [r.id, r]) : []);
+  tbody.replaceChildren(...d.data.map((s) => {
+    const tr = document.createElement('tr'); tr.dataset.key = s.id;
+    const r = rmap.get(s.id) || {};
+    const cells = [
+      [s.airline, 'ab-nowrap'], [s.aircraft, 'ab-nowrap'], [s.aircraft_code, 'ab-nowrap'],
+      [fmt(Number(s.total)), 'ab-num-c'],
+      [fmt(Number(s.first)), Number(s.first) ? 'ab-num-c' : 'ab-num-c ab-zero'],
+      [fmt(Number(s.business)), Number(s.business) ? 'ab-num-c' : 'ab-num-c ab-zero'],
+      [fmt(Number(s.economy)), 'ab-num-c'],
+      [r.routes || '—', ''], [r.weekly === undefined ? '—' : `${r.weekly}회`, 'ab-num-c ab-nowrap'], [s.note || '', ''],
+    ];
+    cells.forEach(([v, c], i) => {
+      const td = document.createElement('td'); if (c) td.className = c;
+      if (i === 1) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'ab-xlink ab-xlink-map'; b.textContent = v;
+        b.title = '아래에 좌석 지도 보기'; b.setAttribute('aria-label', `${s.airline} ${v} 좌석 지도 보기`);
+        b.setAttribute('aria-pressed', seatSel === s.id ? 'true' : 'false');
+        b.addEventListener('click', () => { seatSel = seatSel === s.id ? null : s.id; drawSeats(); const el = document.getElementById('card-seat-one'); if (seatSel && el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+        td.append(b);
+      } else td.textContent = v;
+      tr.append(td);
+    });
+    tr.id = `seatrow-${s.id}`;
+    if (seatSel === s.id) tr.classList.add('ab-row-sel');
+    return tr;
+  }));
+}
+function drawSeatMaps() {
+  const lg = document.getElementById('seat-legend');
+  lg.replaceChildren(...[['일등석', dash.colors[3]], ['비즈니스·프레스티지', dash.colors[0]], ['이코노미', dash.colors[2]]].map(([n, c]) => {
+    const s = document.createElement('span'); const sw = document.createElement('span'); sw.className = 'ab-sw'; sw.style.background = c; s.append(sw, document.createTextNode(n)); return s;
+  }));
+  const ctx = prep('chart-seatmaps', 'seat_configs'); if (!ctx) return;
+  const { box, rows } = ctx;
+  box.replaceChildren();
+  rows.forEach((s) => buildSeatCard(s, box, ctx, 'seatmap-', true));
+}
+function buildSeatCard(s, box, ctx, idPrefix, withBack) {
+  {
+    const card = document.createElement('div'); card.className = 'ab-seat-card'; card.id = `${idPrefix}${s.id}`;
+    const head = document.createElement('div'); head.className = 'ab-seat-head';
+    const nm = document.createElement('div');
+    const n1 = document.createElement('span'); n1.className = 'ab-seat-name'; n1.textContent = `${s.airline} · ${s.aircraft}`;
+    const n2 = document.createElement('span'); n2.className = 'ab-seat-code'; n2.textContent = `${s.airline_code} · ${s.aircraft_code} · ${s.size}`;
+    nm.append(n1, n2);
+    const tot = document.createElement('div'); tot.className = 'ab-seat-total'; tot.textContent = `${fmt(Number(s.total))}석`;
+    head.append(nm, tot);
+    const cabins = SEAT_CLS.filter((c) => Number(s[c.key]) > 0).map((c) => {
+      const groups = String(s[c.layout] || '3-3').split('-').map(Number);
+      const per = d3.sum(groups); const n = Number(s[c.key]);
+      return { ...c, name: c.label(s), n, groups, per, layout: s[c.layout], nrows: Math.ceil(n / per), fill: c.color() };
+    });
+    const cls = document.createElement('div'); cls.className = 'ab-seat-cls';
+    cabins.forEach((c) => {
+      const e = document.createElement('span'); const sw = document.createElement('span'); sw.className = 'ab-sw'; sw.style.background = c.fill;
+      const b = document.createElement('b'); b.textContent = `${fmt(c.n)}석`;
+      e.append(sw, document.createTextNode(`${c.name} `), b, document.createTextNode(` (${c.layout})`)); cls.append(e);
+    });
+    const svgWrap = document.createElement('div'); svgWrap.className = 'ab-seat-svg';
+    const foot = document.createElement('div'); foot.className = 'ab-seat-foot';
+    const nt = document.createElement('span'); nt.textContent = s.note || '';
+    const src = document.createElement('a'); src.href = s.source_url; src.target = '_blank'; src.rel = 'noopener noreferrer'; src.textContent = `출처: ${s.source_name}`;
+    if (withBack) {
+      const back = document.createElement('button'); back.type = 'button'; back.className = 'ab-xlink ab-xlink-tbl'; back.textContent = '좌석 수 표에서 보기';
+      back.addEventListener('click', () => goSeatLink('seats', `seatrow-${s.id}`));
+      foot.append(nt, back, src);
+    } else foot.append(nt, src);
+    const memo = document.createElement('div'); memo.className = 'ab-cargo';
+    const mh = document.createElement('div'); mh.className = 'ab-cargo-h'; mh.textContent = '화물칸(벨리) 메모';
+    const ml = document.createElement('dl');
+    [['적재 가능 무게', s.cargo_weight], ['화물칸 용적', s.cargo_volume], ['컨테이너', s.cargo_uld]].forEach(([k, v]) => {
+      if (!v || v === '—') return;
+      const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; ml.append(dt, dd);
+    });
+    const ms = document.createElement('div'); ms.className = 'ab-cargo-s'; ms.textContent = s.cargo_src ? `근거: ${s.cargo_src}` : '';
+    memo.append(mh, ml, ms);
+    card.append(head, cls, svgWrap, memo, foot);
+    box.append(card);
+    // seat map geometry (units: one economy seat = 1)
+    const aisle = 0.9, cabGap = 1.4, nose = 3, tail = 2;
+    const across = (c) => c.per + (c.groups.length - 1) * aisle;
+    const maxAcross = d3.max(cabins, across);
+    const lenUnits = nose + tail + d3.sum(cabins, (c) => c.nrows * c.pitch) + (cabins.length - 1) * cabGap;
+    const W = svgWrap.clientWidth || 300;
+    const u = Math.min(11, W / lenUnits);
+    const pad = u * 0.8;
+    const H = maxAcross * u + pad * 2;
+    const svg = d3.select(svgWrap).append('svg').attr('width', '100%').attr('height', H).attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', `${s.airline} ${s.aircraft} 좌석 개략도, 총 ${s.total}석`);
+    const bodyW = lenUnits * u;
+    svg.append('rect').attr('x', 0.5).attr('y', 0.5).attr('width', bodyW - 1).attr('height', H - 1).attr('rx', H / 2).attr('ry', H / 2)
+      .attr('fill', 'none').attr('stroke', 'var(--color-border-line)');
+    let x = nose * u;
+    cabins.forEach((c, ci) => {
+      const g = svg.append('g').style('cursor', 'default');
+      const cw = c.nrows * c.pitch * u;
+      const y0 = pad + (maxAcross - across(c)) * u / 2;
+      g.append('rect').attr('x', x - u * 0.2).attr('y', pad * 0.4).attr('width', cw + u * 0.4).attr('height', H - pad * 0.8).attr('fill', 'transparent');
+      const seats = [];
+      for (let i = 0; i < c.n; i++) {
+        const row = Math.floor(i / c.per), k = i % c.per;
+        let gi = 0, acc = 0; while (k >= acc + c.groups[gi]) { acc += c.groups[gi]; gi++; }
+        seats.push({ x: x + row * c.pitch * u, y: y0 + (k + gi * aisle) * u });
+      }
+      const sw = Math.max(1, c.pitch * u - Math.max(1, u * 0.25)), sh = Math.max(1, u - Math.max(1, u * 0.25));
+      g.selectAll('rect.seat').data(seats).join('rect').attr('class', 'seat')
+        .attr('x', (p) => p.x).attr('y', (p) => p.y).attr('width', sw).attr('height', sh).attr('rx', Math.min(2, u * 0.2)).attr('fill', c.fill);
+      g.on('mousemove', (ev) => showTip(ctx, ev, `${s.airline} · ${s.aircraft}`, [`${c.name} ${fmt(c.n)}석`, `배치 ${c.layout} · 약 ${c.nrows}열`]))
+        .on('mouseleave', () => { ctx.tip.hidden = true; });
+      x += cw + (ci < cabins.length - 1 ? cabGap * u : 0);
+    });
+  }
+}
+function goSeatLink(tab, targetId) {
+  show(tab, true);
+  requestAnimationFrame(() => {
+    const el = document.getElementById(targetId); if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('ab-flash'); void el.offsetWidth; el.classList.add('ab-flash');
+    setTimeout(() => el.classList.remove('ab-flash'), 2200);
+  });
+}
+let seatSel = null;
+function drawSeatOne() {
+  const wrap = document.getElementById('card-seat-one');
+  const chart = document.getElementById('chart-seatone');
+  const box = chart.querySelector('.ab-box');
+  const tip = chart.querySelector('.ab-tip');
+  const d = dash.data('seat_configs');
+  const s = d.status === 'ok' ? d.data.find((r) => r.id === seatSel) : null;
+  if (!s) { wrap.hidden = true; box.replaceChildren(); return; }
+  wrap.hidden = false; tip.hidden = true;
+  document.getElementById('seat-one-title').textContent = `좌석 지도 · ${s.airline} ${s.aircraft}`;
+  const lg = document.getElementById('seat-one-legend');
+  lg.replaceChildren(...[['일등석', dash.colors[3]], ['비즈니스·프레스티지', dash.colors[0]], ['이코노미', dash.colors[2]]].map(([n, c]) => {
+    const e = document.createElement('span'); const sw = document.createElement('span'); sw.className = 'ab-sw'; sw.style.background = c; e.append(sw, document.createTextNode(n)); return e;
+  }));
+  box.replaceChildren();
+  buildSeatCard(s, box, { wrap: chart, box, tip, rows: d.data }, 'seatone-', false);
+}
+document.getElementById('seat-one-close').addEventListener('click', () => { seatSel = null; drawSeats(); });
+function drawSeats() { drawSeatTable(); drawSeatOne(); }
+
+function drawWinter() {
+  const wrap = document.getElementById('chart-winter');
+  const tip = wrap.querySelector('.ab-tip');
+  const tbody = document.querySelector('#table-winter tbody');
+  const list = document.getElementById('winter-fn');
+  const d = dash.data('winter_planned');
+  tip.hidden = true;
+  if (d.status !== 'ok') { tbody.replaceChildren(); list.replaceChildren(); return; }
+  const srcs = (r) => [1, 2].map((i) => ({ name: r[`src${i}_name`], date: r[`src${i}_date`], title: r[`src${i}_title`], url: r[`src${i}_url`] })).filter((s) => s.name);
+  const place = (el) => {
+    tip.hidden = false;
+    const wr = wrap.getBoundingClientRect(), er = el.getBoundingClientRect();
+    let x = er.right - wr.left + 8, y = er.top - wr.top;
+    if (x + tip.offsetWidth > wr.width) x = Math.max(0, er.left - wr.left - tip.offsetWidth - 8);
+    if (y + tip.offsetHeight > wr.height) y = Math.max(0, wr.height - tip.offsetHeight);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  };
+  const showFn = (el, r) => {
+    const h = document.createElement('div'); h.className = 'ab-tip-h'; h.textContent = `각주 ${r.fn} · ${r.kr_airport}→${r.ph_airport} ${r.airline}`;
+    const parts = [h];
+    srcs(r).forEach((s) => {
+      const e = document.createElement('div'); e.className = 'ab-tip-src';
+      const b = document.createElement('b'); b.textContent = `${s.name} (${s.date})`;
+      e.append(b, document.createTextNode(` 「${s.title}」`)); parts.push(e);
+    });
+    if (r.note) { const n = document.createElement('div'); n.className = 'ab-tip-src'; n.textContent = r.note; parts.push(n); }
+    tip.replaceChildren(...parts);
+    place(el);
+  };
+  const cols = ['status', 'fn', 'kr_airport', 'ph_airport', 'airline', 'kind', 'period', 'days', 'weekly', 'out_time', 'in_time', 'note'];
+  tbody.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr'); tr.dataset.key = r.id;
+    cols.forEach((c) => {
+      const td = document.createElement('td');
+      if (c === 'status') {
+        const s = document.createElement('span'); s.className = `ab-st ${r.status === '예정' ? 'ab-st-plan' : 'ab-st-push'}`; s.textContent = r.status; td.append(s); td.className = 'ab-nowrap';
+      } else if (c === 'fn') {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'ab-fn'; b.textContent = String(r.fn);
+        b.setAttribute('aria-label', `각주 ${r.fn}: 근거 기사 보기`);
+        b.addEventListener('mouseenter', () => showFn(b, r)); b.addEventListener('focus', () => showFn(b, r));
+        b.addEventListener('mouseleave', () => { tip.hidden = true; }); b.addEventListener('blur', () => { tip.hidden = true; });
+        td.append(b);
+      } else {
+        td.textContent = c === 'weekly' ? `${r.weekly}회` : (r[c] ?? '');
+        td.className = (c === 'note' || c === 'out_time' || c === 'in_time') ? '' : 'ab-nowrap';
+      }
+      tr.append(td);
+    });
+    return tr;
+  }));
+  list.replaceChildren(...d.data.map((r) => {
+    const li = document.createElement('li'); li.value = r.fn;
+    srcs(r).forEach((s, i) => {
+      if (i) li.append(document.createTextNode(' · '));
+      const a = document.createElement('a'); a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = `${s.name} ${s.date} 「${s.title}」`;
+      li.append(a);
+    });
+    return li;
+  }));
+}
+
+function drawWeek() { fillWeekMarks(); drawWeekMatrix(); drawWinter(); drawWeekDay(); drawWeekDiff(); }
+
+function fillMetaMarks() {
+  const d = dash.data('week_meta');
+  document.querySelectorAll('[data-source="week_meta"][data-field]').forEach((el) => {
+    if (d.status !== 'ok') { if (d.status !== 'loading') el.textContent = '—'; return; }
+    const v = d.data[0] ? d.data[0][el.dataset.field] : null;
+    el.textContent = v === null || v === undefined || v === '' ? '—' : String(v);
+  });
+}
+
+function draw() {
+  fillMetaMarks();
+  fillMarks();
+  if (current === 'supply') { drawDest(); drawTime(); drawAirline(); drawScheduleTimeline(); drawIssues(); }
+  if (current === 'week') drawWeek();
+  if (current === 'detail') drawDetail();
+  if (current === 'seats') drawSeats();
+  if (current === 'seatmap') drawSeatMaps();
+  if (current === 'glossary') drawGlossary();
+}
+
+const startTab = ['overview', 'week', 'detail', 'supply', 'seats', 'seatmap', 'glossary'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+show(startTab, false);
+dash.onData(draw);
+</script>
+
+<footer class="site-foot">
+  <span>AVIAREPS Korea</span>
+  <span>주간 스케줄 10/16~10/22 · 2026-10-16 조회</span>
+</footer>
+</div>
+</body>
+</html>
