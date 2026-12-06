@@ -165,7 +165,7 @@ def build_html(page: str, datasets: list[dict]) -> str:
 <div id="dash-root">
 {page}
 <footer class="site-foot">
-  <span>AVIAREPS Korea</span>
+  <span>EJ</span>
   <span>{basis}</span>
 </footer>
 </div>

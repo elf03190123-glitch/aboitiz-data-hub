@@ -16,4 +16,4 @@
 | `assets/tokens.css` | 색상·글꼴·여백 값 (라이트/다크) |
 | `scripts/build.py` | 원본 백업에서 `index.html`·`data/`를 만드는 스크립트 |
 
-AVIAREPS Korea
+EJ
